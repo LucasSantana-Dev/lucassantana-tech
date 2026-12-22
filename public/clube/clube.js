@@ -57,11 +57,11 @@ const rooms = {
   dupla: '1584990619795984445'
 };
 const people=[
- {key:'dandara',name:'Dandara',area:'Back-end',x:282,y:376,size:327,topic:/full-stack-do-zero|back-end|apis-e-como|banco-de-dados|curso-de-(python|java$|c-net)/},
- {key:'nina',name:'Nina',area:'Front-end',x:522,y:198,size:244,topic:/full-stack-do-zero|front-end|acessibilidade|ui-ux|curso-de-javascript|formacoes-web/},
- {key:'malu',name:'Malu',area:'Primeiros passos',x:782,y:293,size:279,topic:/^se-posicionar|^primeiro-emprego|^decidiu-|^transicao-|^setup-|^faculdade-|^estudar-|^como-balancear|^como-pesquisar|^sindrome-|^qual-area|^posicoes-|^escolhendo-|^matematica|^fundamentos-da|linha-de-comando|git-e-github|bom-commit|glossario|^roadmap-|^do-zero-|curso-de-logica/},
- {key:'emi',name:'Emi',area:'Testes e QA',x:1017,y:358,size:263,topic:/^qa-|em-qa$|debug|code-review/},
- {key:'joana',name:'Joana',area:'Mobile',x:1281,y:367,size:319,topic:/mobile|flutter/}
+ {key:'enedina',alias:'dandara',name:'Enedina',area:'Back-end',x:282,y:376,size:327,topic:/full-stack-do-zero|back-end|apis-e-como|banco-de-dados|curso-de-(python|java$|c-net)/},
+ {key:'tarsila',alias:'nina',name:'Tarsila',area:'Front-end',x:522,y:198,size:244,topic:/full-stack-do-zero|front-end|acessibilidade|ui-ux|curso-de-javascript|formacoes-web/},
+ {key:'cecilia',alias:'malu',name:'Cecília',area:'Primeiros passos',x:782,y:293,size:279,topic:/^se-posicionar|^primeiro-emprego|^decidiu-|^transicao-|^setup-|^faculdade-|^estudar-|^como-balancear|^como-pesquisar|^sindrome-|^qual-area|^posicoes-|^escolhendo-|^matematica|^fundamentos-da|linha-de-comando|git-e-github|bom-commit|glossario|^roadmap-|^do-zero-|curso-de-logica/},
+ {key:'jaqueline',alias:'emi',name:'Jaqueline',area:'Testes e QA',x:1017,y:358,size:263,topic:/^qa-|em-qa$|debug|code-review/},
+ {key:'sonia',alias:'joana',name:'Sônia',area:'Mobile',x:1281,y:367,size:319,topic:/mobile|flutter/}
 ];
 let person=null;
 const lucky={key:'lucky',name:'Lucky',area:'Clube do Código',x:751,y:679,size:358};
@@ -295,7 +295,7 @@ function roadmap(doc){
 }
 function route(){
   const id=location.hash.slice(1);
-  const match=people.find(p=>p.key===id);
+  const match=people.find(p=>p.key===id||p.alias===id);
   if(match){
     person=match; filter='Todos'; limit=pageSize; search.value='';
   }else if(!id||id==='inicio'||id==='todas'){
