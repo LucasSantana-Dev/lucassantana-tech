@@ -237,3 +237,5 @@ article h1{font-size:clamp(2rem,3.5vw,3rem)}
 .portrait img{display:block;max-width:none;height:auto;position:absolute}
 .participate textarea{field-sizing:content;min-height:6rem;max-height:20rem}
 @media(max-width:600px){.participate textarea{min-height:8rem}}
+.guia-ia{color:var(--accent);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:520px){table:not(:has(th:nth-child(4))) :is(th,td){min-width:0;padding:8px;font-size:.88rem;line-height:1.5;overflow-wrap:break-word;hyphens:auto}}

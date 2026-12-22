@@ -59,7 +59,7 @@ const rooms = {
 const people=[
  {key:'dandara',alias:'enedina',name:'Dandara',area:'Back-end',x:282,y:376,size:327,topic:/full-stack-do-zero|back-end|apis-e-como|banco-de-dados|curso-de-(python|java$|c-net)/},
  {key:'tarsila',alias:'nina',name:'Tarsila',area:'Front-end',x:522,y:198,size:244,topic:/full-stack-do-zero|front-end|acessibilidade|ui-ux|curso-de-javascript|formacoes-web/},
- {key:'cecilia',alias:'malu',name:'Cecília',area:'Primeiros passos',x:782,y:293,size:279,topic:/^se-posicionar|^primeiro-emprego|^decidiu-|^transicao-|^setup-|^faculdade-|^estudar-|^como-balancear|^como-pesquisar|^sindrome-|^qual-area|^posicoes-|^escolhendo-|^matematica|^fundamentos-da|linha-de-comando|git-e-github|bom-commit|glossario|^roadmap-|^do-zero-|curso-de-logica/},
+ {key:'cecilia',alias:'malu',name:'Cecília',area:'Primeiros passos',x:782,y:293,size:279,topic:/^ia-desde|^se-posicionar|^primeiro-emprego|^decidiu-|^transicao-|^setup-|^faculdade-|^estudar-|^como-balancear|^como-pesquisar|^sindrome-|^qual-area|^posicoes-|^escolhendo-|^matematica|^fundamentos-da|linha-de-comando|git-e-github|bom-commit|glossario|^roadmap-|^do-zero-|curso-de-logica/},
  {key:'jaqueline',alias:'emi',name:'Jaqueline',area:'Testes e QA',x:1017,y:358,size:263,topic:/^qa-|em-qa$|debug|code-review/},
  {key:'sonia',alias:'joana',name:'Sônia',area:'Mobile',x:1281,y:367,size:319,topic:/mobile|flutter/}
 ];
