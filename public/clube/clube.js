@@ -3,10 +3,10 @@ const $ = s => document.querySelector(s);
 const docs = window.CLUBE;
 const stages = docs.slice(0,4);
 const exercises = [
-  ['Escreva sua apresentação', 'Em três linhas, diga qual área quer explorar, o que já construiu e qual problema resolveu.', 'Quero trabalhar com… No meu projeto…', 'Defini uma área de interesse', 'Incluí um exemplo do meu trabalho'],
-  ['Conte a história de um projeto', 'Escolha um projeto que mostraria na entrevista. Descreva o desafio, uma decisão sua e como testou o resultado.', 'O desafio era… Escolhi… Verifiquei…', 'Registrei uma decisão técnica', 'Expliquei como validei a solução'],
-  ['Compare duas vagas', 'Para cada vaga, anote o que você já sabe, o que teria de aprender e uma pergunta para a entrevista. Escolha por onde começar.', 'Vaga A… Vaga B… Vou priorizar…', 'Comparei os requisitos com minha experiência', 'Escolhi uma vaga e justifiquei a escolha'],
-  ['Planeje uma entrega com autonomia', 'Pense em uma melhoria pequena. Defina o resultado esperado, divida a tarefa e indique quando pediria revisão.', 'Objetivo… Passos… Vou pedir revisão quando…', 'Defini como medir o resultado', 'Escolhi um ponto para pedir feedback']
+  ['Escreva sua apresentação', 'Em três linhas, conta em que área você quer trabalhar e que problema resolveu num projeto seu.', 'Quero trabalhar com… No meu projeto…', 'Defini uma área de interesse', 'Incluí um exemplo do meu trabalho'],
+  ['Conte a história de um projeto', 'Pensa num projeto que você mostraria numa entrevista. O que precisava funcionar? Que decisão você tomou e como testou?', 'O desafio era… Escolhi… Verifiquei…', 'Registrei uma decisão técnica', 'Contei como testei o resultado'],
+  ['Compare duas vagas', 'Pra cada vaga, anota o que você já sabe e o que precisa aprender. Que pergunta faria na entrevista? Em qual vaga tentaria primeiro?', 'Vaga A… Vaga B… Vou tentar primeiro…', 'Comparei os requisitos com minha experiência', 'Expliquei por que escolhi essa vaga'],
+  ['Planeje uma mudança no projeto', 'Escolhe uma melhoria pequena. Como você vai saber se deu certo? Anota os passos e marca quando quer pedir uma revisão.', 'Objetivo… Passos… Vou pedir revisão quando…', 'Defini como medir o resultado', 'Decidi quando pedir uma revisão']
 ];
 const key = 'clube.jornada.v1';
 let persistent = true;
@@ -26,14 +26,14 @@ function save(){
   notice();
 }
 function notice(){
-  const info = persistent ? 'Rascunho e progresso ficam só neste navegador.' : 'Armazenamento indisponível. Copie seu texto antes de sair.';
+  const info = persistent ? 'Rascunho e progresso ficam só neste navegador.' : 'Não deu pra salvar aqui. Copie seu texto antes de sair.';
   if($('#local').textContent!==info) $('#local').textContent=info;
 }
 function progress(){
   const count = notes.filter(done).length;
   $('progress').value = count;
   $('#counter').textContent = count + ' de 4 etapas concluídas';
-  $('#resume').textContent = count === 4 ? 'Revisar jornada' : current || notes.some(n=>n.draft || n.checks.some(Boolean)) ? 'Continuar jornada' : 'Começar jornada';
+  $('#resume').textContent = count === 4 ? 'Rever a jornada' : current || notes.some(n=>n.draft || n.checks.some(Boolean)) ? 'Continuar de onde parei' : 'Começar a jornada';
   document.querySelectorAll('#steps button').forEach((button,i)=>{
     button.setAttribute('aria-pressed',current === i);
     button.firstChild.textContent = done(notes[i]) ? '✓' : num(i);
@@ -41,7 +41,7 @@ function progress(){
   });
   const next = $('#next');
   next.hidden = !done(notes[current]);
-  next.textContent = count === 4 ? 'Explorar biblioteca →' : 'Continuar para a etapa '+(findNext()+1)+' →';
+  next.textContent = count === 4 ? 'Ver a biblioteca →' : 'Ir pra etapa '+(findNext()+1)+' →';
 }
 function findNext(){
   for(let i=1;i<=4;i++){
@@ -91,9 +91,9 @@ for(const p of people){
 }
 $('#activeArea button').onclick=()=>{location.hash='todas'};
 const actions=[
- ['Dúvida','duvidas','#duvidas',title=>'Tô estudando “'+title+'”. Alguém consegue me ajudar a entender uma parte?'],
- ['Prática','pratica','#pratica',title=>'Tô colocando “'+title+'” em prática. Quem topa testar o que eu fiz e me contar onde travou?'],
- ['Dupla','dupla','Programando em dupla',title=>'Tô lendo “'+title+'”. Quem topa tentar um exemplo comigo?']
+ ['Dúvida','duvidas','#duvidas',title=>'Tô lendo "'+title+'" e fiquei com uma dúvida. Alguém pode dar uma olhada comigo?'],
+ ['Prática','pratica','#pratica',title=>'Tentei fazer o que vi em "'+title+'". Alguém topa testar e me contar como foi?'],
+ ['Dupla','dupla','Programando em dupla',title=>'Tô estudando "'+title+'". Alguém a fim de fazer um exemplo junto?']
 ];
 $('.meeting').insertAdjacentHTML('beforeend', `
  <div class="doors">
@@ -110,11 +110,11 @@ function invitation(block,doc,where){
  <div class="intents" role="group" aria-label="Como participar"></div>
  <label for="${where}-request">Seu convite</label>
  <textarea id="${where}-request" rows="3" spellcheck="true" aria-describedby="${where}-help"></textarea>
- <small id="${where}-help">Edite antes de copiar. Nada é enviado automaticamente.</small>
+ <small id="${where}-help">Pode editar antes de copiar. O site não envia nada pro Discord.</small>
  <div class="row options"><button class="btn copy">Copiar convite</button>
  <a class="link channel" rel="noopener noreferrer" target="_blank"></a></div>
  <p class="feedback" role="status"></p>
- <small class="members">Os canais do Discord são para membros do clube.</small>
+ <small class="members">Pra abrir o canal, você precisa fazer parte do Discord do clube.</small>
  </details>`;
  const find=s=>block.querySelector(s);
  find('.identity').prepend(portrait(p));
@@ -150,11 +150,11 @@ function invitation(block,doc,where){
   const start=++revision;
   try{
    await navigator.clipboard.writeText(message.value);
-   if(start===revision)note.textContent='Convite copiado. Cole no Discord quando quiser.';
+   if(start===revision)note.textContent='Convite copiado. É só colar no Discord.';
   }catch{
    if(start!==revision)return;
    message.focus();message.select();
-   note.textContent='A cópia automática falhou. Use Copiar no texto selecionado.';
+   note.textContent='Não deu pra copiar. Use a opção Copiar no texto selecionado.';
   }
  };
 }
@@ -229,7 +229,7 @@ $('#more').onclick=()=>{
 function library(){
   const terms=normalize(search.value.trim()).split(/\s+/);
   const matches=docs.filter((doc,i)=>(!person||person.topic.test(doc.id))&&(filter==='Todos'||doc.kind===filter) && terms.every(q=>searchable[i].includes(q)));
-  $('#results').textContent=matches.length ? Math.min(limit,matches.length)+' de '+matches.length+(matches.length===1?' material':' materiais') : 'Nenhum material encontrado. Tente outro termo ou formato.';
+  $('#results').textContent=matches.length ? Math.min(limit,matches.length)+' de '+matches.length+(matches.length===1?' material':' materiais') : 'Não achei nada por aqui. Tente outro assunto ou mude o filtro.';
   $('#cards').replaceChildren(...matches.slice(0,limit).map(card));
   $('#more').hidden=limit>=matches.length;
   document.querySelectorAll('#filters button').forEach(b=>b.setAttribute('aria-pressed',filter===b.textContent));
@@ -322,7 +322,7 @@ function route(){
     <div class="over"></div><h1></h1>
     <div id="reader-invite"></div><div class="body"></div>
     <a class="btn" href="#jornada">${stage>=0?'Fazer exercício':'Ir para a jornada'} →</a>
-    <aside><h2>Continue estudando</h2><div></div></aside>`;
+    <aside><h2>Pra ler depois</h2><div></div></aside>`;
   $('article .over').textContent=doc.kind;
   $('article h1').textContent=doc.title;
   invitation($('#reader-invite'),doc,'reader');
