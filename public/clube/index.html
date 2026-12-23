@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clube do Código | Programação e carreira com a turma</title>
 <meta name="description" content="Guias e exercícios do Luk (Lucas Santana) pra quem quer começar a programar, testar um projeto com a turma ou se preparar pra primeira vaga.">
-<meta name="theme-color" content="#fff7e5">
+<meta name="theme-color" content="#0c4a38">
 <link rel="canonical" href="https://lucassantana.tech/clube/">
 <link rel="icon" type="image/png" href="./lucky.png">
 <meta property="og:type" content="website">
@@ -14,69 +14,85 @@
 <meta property="og:title" content="Clube do Código | Programação e carreira com a turma">
 <meta property="og:description" content="Guias e exercícios do Luk (Lucas Santana) pra quem quer começar a programar, testar um projeto com a turma ou se preparar pra primeira vaga.">
 <meta property="og:url" content="https://lucassantana.tech/clube/">
-<meta property="og:image" content="https://lucassantana.tech/clube/turma.png">
-<meta property="og:image:width" content="1536">
-<meta property="og:image:height" content="1024">
-<meta property="og:image:alt" content="As cinco amigas reunidas com Lucky na sala de estudos do clube.">
+<meta property="og:image" content="https://lucassantana.tech/clube/turma-capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="As cinco amigas e o Lucky, vistos de cima, em volta de um caderno e de um laptop.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Clube do Código | Programação e carreira com a turma">
 <meta name="twitter:description" content="Guias e exercícios do Luk (Lucas Santana) pra quem quer começar a programar, testar um projeto com a turma ou se preparar pra primeira vaga.">
-<meta name="twitter:image" content="https://lucassantana.tech/clube/turma.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Clube do Código | Programação e carreira com a turma", "url": "https://lucassantana.tech/clube/", "inLanguage": "pt-BR", "description": "Guias e exercícios do Luk (Lucas Santana) pra quem quer começar a programar, testar um projeto com a turma ou se preparar pra primeira vaga.", "author": {"@type": "Person", "name": "Lucas Santana"}, "image": "https://lucassantana.tech/clube/turma.png"}</script>
+<meta name="twitter:image" content="https://lucassantana.tech/clube/turma-capa.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Clube do Código | Programação e carreira com a turma", "url": "https://lucassantana.tech/clube/", "inLanguage": "pt-BR", "description": "Guias e exercícios do Luk (Lucas Santana) pra quem quer começar a programar, testar um projeto com a turma ou se preparar pra primeira vaga.", "author": {"@type": "Person", "name": "Lucas Santana"}, "image": "https://lucassantana.tech/clube/turma-capa.jpg"}</script>
 <meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&amp;family=Yusei+Magic&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap">
 <link rel="stylesheet" href="./clube.css">
 </head><body>
 <a class="skip" href="#principal">Pular para o conteúdo</a>
-<header><div class="wrap bar">
-<a href="#inicio" class="logo">
-<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path fill="var(--amber)" d="M7 18h28q-1 18-14 18T7 18Z"/><path d="M35 20q13-3 3 8l-6 2M5 37q14 5 33 0M16 14q-5-3 0-9M24 14q5-3 1-9"/></svg>
-Clube do Código</a>
+<header class="topo">
+<a href="#inicio" class="logo">Clube do Código</a>
 <nav aria-label="Principal"><a href="#jornada">Jornada</a><a href="#biblioteca">Biblioteca</a><a href="#ferramentas">Ferramentas</a></nav>
-</div></header>
-<main class="wrap" id="principal" tabindex="-1">
+</header>
+<main id="principal" tabindex="-1">
 <div id="home">
-<section class="hero" id="inicio">
-<div><div class="over">Sala de estudos</div>
-<h1>O que a gente vai<br><i>estudar hoje?</i></h1>
+<section class="hero" id="inicio" tabindex="-1">
+<h1><span>O que a gente</span> <span>vai estudar</span> <span>hoje?</span></h1>
+<div class="cta">
 <p>Tá começando a programar? Escolhe um assunto pra estudar. Se já tem um projeto pela metade, chama alguém pra mexer nele com você.</p>
-<div class="row"><a class="btn" href="#jornada" id="resume">Começar a jornada</a><a class="link" href="#biblioteca">Ver a biblioteca</a></div>
+<a class="btn" href="#jornada" id="resume">Começar a jornada</a>
+<a class="link entrar" href="https://discord.gg/7STvTGESUf" rel="noopener noreferrer" target="_blank">Entrar no Discord</a>
 </div>
-<figure><img src="./turma.png" fetchpriority="high" alt="Dandara, Tarsila, Cecília, Jaqueline e Sônia reunidas com o Lucky, dois notebooks e um caderno na sala do clube ao pôr do sol." width="1536" height="1024"><figcaption>Depois da aula ♫</figcaption></figure>
+<picture class="foto"><source media="(max-width:700px)" srcset="./turma-vertical.webp" width="1122" height="1402"><img src="./turma-larga.webp" fetchpriority="high" width="2172" height="724" alt="Vistas de cima, cinco amigas em volta de um caderno e de um laptop: Dandara escreve, Tarsila pensa de cabeça para baixo, Cecília ri, Jaqueline aponta para a tela e Sônia olha o celular com tédio. Lucky, o gato de fones, dorme no caderno."></picture>
 </section>
-<div class="meeting"><div><div class="category">Discord do clube</div><strong>Programando em dupla</strong></div>
-<div class="message"><img src="./lucky.png" width="46" height="46" alt=""><div><div class="by">Lucky Club <small>APP</small></div>Que tal testar o projeto um do outro? Conta o que você tentou fazer primeiro e em que parte ficou com dúvida.</div></div>
-</div>
 <section class="crew" aria-labelledby="group-title">
-<div class="row spread"><h2 id="group-title">Por onde começar?</h2><span>Cada área tem uma seleção de leituras.</span></div>
-<p>Antes de tudo, aprende a <a class="guia-ia" href="#ia-desde-o-primeiro-dia">estudar com IA desde o primeiro dia</a>. O guia mostra qual usar, o que pedir e como fazer tudo sem pagar.</p>
-<div id="people"></div></section>
+<h2 id="group-title">Por onde começar?</h2>
+<div id="people"></div>
+</section>
 <section id="jornada" tabindex="-1">
-<div class="row spread"><div><div class="over">Caderno de prática</div><h2>Sua jornada</h2></div>
+<div class="abre"><h2>Sua jornada</h2>
+<p>Antes de tudo, aprende a <a class="link" href="#ia-desde-o-primeiro-dia">estudar com IA desde o primeiro dia</a>. O guia mostra qual usar, o que pedir e como fazer tudo sem pagar.</p>
 <div class="meter"><span id="counter" aria-live="polite"></span><progress max="4" value="0" aria-label="Etapas concluídas"></progress></div></div>
 <div id="steps" role="group" aria-label="Escolha uma etapa"></div>
 <div id="exercise"></div><div id="stage-invite"></div>
 </section>
+<section class="rev" aria-labelledby="rev-title">
+<div><h2 id="rev-title">Revisa o código da IA</h2>
+<p>Com três notas, a função calcula a média certa. Antes de usar no projeto, testa também com uma lista vazia.</p>
+<a class="btn" href="https://discord.com/channels/1584987384104091691/1584991483977531413" rel="noopener noreferrer" target="_blank">Revisar com a turma</a>
+<small>Abre o Discord, para membros do clube.</small>
+<a class="link" href="#code-review-na-pratica">Ler o guia de code review</a></div>
+<figure><figcaption>Resposta da IA (exemplo)</figcaption>
+<pre tabindex="0"><code>function media(notas) {
+  const soma = notas<mark>.reduce(</mark>
+    (total, nota) =&gt; total + nota
+  );
+  return soma / notas.length;
+}</code></pre>
+<p class="mao">e se ninguém fez a prova?<br>media([]) dá erro aqui</p></figure>
+</section>
+<section class="meeting" aria-labelledby="dupla-title"><h2 id="dupla-title">Programando em dupla</h2>
+<div class="message"><img src="./lucky.png" width="64" height="64" alt=""><p><b>Lucky Club</b> Que tal testar o projeto um do outro? Conta o que você tentou fazer primeiro e em que parte ficou com dúvida.</p></div>
+</section>
 <section id="biblioteca" tabindex="-1">
-<div class="row spread"><div><div class="over">Material de estudo</div><h2>Biblioteca</h2></div>
-<label class="search">Buscar por assunto<input name="assunto" autocomplete="off" type="search" placeholder="Python, CSS, testes…"></label></div>
-<div id="activeArea" hidden><strong></strong> <button class="link">Ver todas as áreas</button></div><div class="row" id="filters" role="group" aria-label="Filtrar por formato"></div>
+<div class="busca"><h2>Biblioteca</h2>
+<label class="search">Buscar por assunto<input name="assunto" autocomplete="off" type="search" placeholder="Python, CSS, testes…"></label>
+<div id="filters" role="group" aria-label="Filtrar por formato"></div></div>
+<div class="lista"><div id="activeArea" hidden><strong></strong> <button class="link">Ver todas as áreas</button></div>
 <p id="results" role="status"></p>
 <div id="cards"></div>
-<button class="btn" id="more" aria-controls="cards" hidden>Mostrar mais</button>
+<button class="btn" id="more" aria-controls="cards" hidden>Mostrar mais</button></div>
 </section>
 <section id="ferramentas" tabindex="-1">
-<div class="over">Ferramentas</div><h2>De olho numa vaga?</h2>
-<div class="row"><a class="btn" href="https://posicionamento-lucassantana.pages.dev/linkedin">Revisar LinkedIn ↗</a>
-<a class="btn" href="https://posicionamento-lucassantana.pages.dev/cv">Revisar currículo ↗</a></div>
+<h2>De olho numa vaga?</h2>
+<div class="row"><a class="btn" href="https://posicionamento-lucassantana.pages.dev/linkedin">Revisar LinkedIn</a>
+<a class="btn" href="https://posicionamento-lucassantana.pages.dev/cv">Revisar currículo</a></div>
 </section>
 </div>
 <article hidden tabindex="-1"></article>
 <noscript>Ative o JavaScript para acessar a jornada e a biblioteca.</noscript>
 </main>
-<footer class="wrap row spread"><strong>Clube do Código</strong> Por Lucas Santana (Luk) <a href="#inicio">Voltar ao início ↑</a></footer>
-
+<footer><strong>Clube do Código</strong> <span>Por Lucas Santana (Luk)</span> <a href="#inicio">Voltar ao início ↑</a></footer>
 <script src="./materiais.js"></script>
-
 <script src="./clube.js"></script>
 </body>
 </html>
