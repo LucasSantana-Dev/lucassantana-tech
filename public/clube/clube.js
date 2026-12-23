@@ -19,7 +19,7 @@ const notes = stages.map((_,i) => {
   return { draft: typeof saved?.draft === 'string' ? saved.draft : '', checks: [0,1].map(j=>saved?.checks?.[j] === true) };
 });
 const done = note => note.checks.every(Boolean);
-const num = i => String(i+1).padStart(2,'0');
+const num = i => String(i+1);
 function save(){
   try { localStorage.setItem(key, JSON.stringify({current,notes})); persistent=true; }
   catch { persistent=false; }
@@ -37,11 +37,11 @@ function progress(){
   document.querySelectorAll('#steps button').forEach((button,i)=>{
     button.setAttribute('aria-pressed',current === i);
     button.firstChild.textContent = done(notes[i]) ? '✓' : num(i);
-    button.setAttribute('aria-label','Etapa '+(i+1)+', '+ stages[i].title + (done(notes[i]) ? ', concluída' : ''));
+    button.lastChild.textContent = done(notes[i]) ? ', concluída' : '';
   });
   const next = $('#next');
   next.hidden = !done(notes[current]);
-  next.textContent = count === 4 ? 'Ver a biblioteca →' : 'Ir pra etapa '+(findNext()+1)+' →';
+  next.textContent = count === 4 ? 'Ver a biblioteca' : 'Ir pra etapa '+(findNext()+1);
 }
 function findNext(){
   for(let i=1;i<=4;i++){
@@ -57,26 +57,21 @@ const rooms = {
   dupla: '1584990619795984445'
 };
 const people=[
- {key:'dandara',alias:'enedina',name:'Dandara',area:'Back-end',x:282,y:376,size:327,topic:/full-stack-do-zero|back-end|apis-e-como|banco-de-dados|curso-de-(python|java$|c-net)/},
- {key:'tarsila',alias:'nina',name:'Tarsila',area:'Front-end',x:522,y:198,size:244,topic:/full-stack-do-zero|front-end|acessibilidade|ui-ux|curso-de-javascript|formacoes-web/},
- {key:'cecilia',alias:'malu',name:'Cecília',area:'Primeiros passos',x:782,y:293,size:279,topic:/^se-posicionar|^primeiro-emprego|^decidiu-|^transicao-|^setup-|^faculdade-|^estudar-|^como-balancear|^como-pesquisar|^sindrome-|^qual-area|^posicoes-|^escolhendo-|^matematica|^fundamentos-da|linha-de-comando|git-e-github|bom-commit|glossario|^roadmap-|^do-zero-|curso-de-logica/},
- {key:'jaqueline',alias:'emi',name:'Jaqueline',area:'Testes e QA',x:1017,y:358,size:263,topic:/^qa-|em-qa$|debug|code-review/},
- {key:'sonia',alias:'joana',name:'Sônia',area:'Mobile',x:1281,y:367,size:319,topic:/mobile|flutter/}
+ {key:'dandara',alias:'enedina',name:'Dandara',area:'Back-end',topic:/full-stack-do-zero|back-end|apis-e-como|banco-de-dados|curso-de-(python|java$|c-net)/},
+ {key:'tarsila',alias:'nina',name:'Tarsila',area:'Front-end',topic:/full-stack-do-zero|front-end|acessibilidade|ui-ux|curso-de-javascript|formacoes-web/},
+ {key:'cecilia',alias:'malu',name:'Cecília',area:'Primeiros passos',topic:/^ia-desde|^se-posicionar|^primeiro-emprego|^decidiu-|^transicao-|^setup-|^faculdade-|^estudar-|^como-balancear|^como-pesquisar|^sindrome-|^qual-area|^posicoes-|^escolhendo-|^matematica|^fundamentos-da|linha-de-comando|git-e-github|bom-commit|glossario|^roadmap-|^do-zero-|curso-de-logica/},
+ {key:'jaqueline',alias:'emi',name:'Jaqueline',area:'Testes e QA',topic:/^qa-|em-qa$|debug|code-review/},
+ {key:'sonia',alias:'joana',name:'Sônia',area:'Mobile',topic:/mobile|flutter/}
 ];
 let person=null;
-const lucky={key:'lucky',name:'Lucky',area:'Clube do Código',x:751,y:679,size:358};
+const lucky={key:'lucky',name:'Lucky',area:'Clube do Código'};
 function owner(doc){if(person?.topic.test(doc.id))return person;return people.find(p=>p.topic.test(doc.id))||lucky}
-const groupPhoto=$('figure img');
 function portrait(p){
- const image=document.createElement('span');
+ const image=document.createElement('img');
  image.className='portrait';
- image.setAttribute('aria-hidden','true');
- const face=groupPhoto.cloneNode(false);
- face.alt='';
- face.style.width=(1536/p.size*100)+'%';
- face.style.left=(-100*(p.x-p.size/2)/p.size)+'%';
- face.style.top=(-100*(p.y-p.size/2)/p.size)+'%';
- image.append(face);
+ image.src='./rosto-'+p.key+'.webp';
+ image.alt='';
+ image.width=image.height=176;
  return image;
 }
 for(const p of people){
@@ -166,7 +161,11 @@ function select(i){
 }
 stages.forEach((doc,i)=>{
   const button = document.createElement('button');
-  button.append(document.createElement('b'),doc.title);
+  const title = document.createElement('span');
+  title.textContent = doc.title;
+  const status = document.createElement('i');
+  status.className = 'so-leitor';
+  button.append(document.createElement('b'),' ',title,status);
   button.onclick = ()=>select(i);
   $('#steps').append(button);
 });
@@ -176,17 +175,16 @@ function renderExercise(){
   const note = notes[current];
   const doc = stages[current];
   $('#exercise').innerHTML = `
-    <div><div class="over">Etapa ${num(current)}</div><h3></h3><p></p>
-      <a class="link">Ler a etapa →</a></div>
+    <div class="leitura"><p></p><a class="link"></a></div>
     <div class="work"><label for="draft">${title}</label><p id="prompt">${prompt}</p>
       <textarea id="draft" aria-describedby="prompt local" rows="4" placeholder="${hint}"></textarea>
       <small id="local" role="status"></small>
       ${checks.map(label=>'<label><input type="checkbox">'+label+'</label>').join('')}
       <button id="next" class="btn"></button>
     </div>`;
-  $('#exercise h3').textContent=doc.title;
   $('#exercise p').textContent=doc.summary;
   $('#exercise a').href='#'+doc.id;
+  $('#exercise a').textContent='Ler "'+doc.title+'"';
   $('#draft').value=note.draft;
   $('#draft').oninput=e=>{note.draft=e.target.value; save(); progress();};
   document.querySelectorAll('.work input').forEach((box,i)=>{
@@ -293,6 +291,7 @@ function roadmap(doc){
   });
   refresh();
 }
+let opened=false;
 function route(){
   const id=location.hash.slice(1);
   const match=people.find(p=>p.key===id||p.alias===id);
@@ -311,7 +310,8 @@ function route(){
   if(!doc){
     document.title=homeTitle;
     const section=['biblioteca','jornada','ferramentas','principal'].includes(id) ? $('#'+id) : $('#inicio');
-    jump(match||id==='todas'?$('#biblioteca'):section);
+    // Na abertura sem âncora, o foco fica no topo pra o Tab passar pelo menu.
+    if(id||opened) jump(match||id==='todas'?$('#biblioteca'):section);
     return;
   }
   document.title=doc.title+' | Clube do Código';
@@ -321,7 +321,7 @@ function route(){
     <a class="link" href="#biblioteca">← Biblioteca</a>
     <div class="over"></div><h1></h1>
     <div id="reader-invite"></div><div class="body"></div>
-    <a class="btn" href="#jornada">${stage>=0?'Fazer exercício':'Ir para a jornada'} →</a>
+    <a class="btn" href="#jornada">${stage>=0?'Fazer exercício':'Ir para a jornada'}</a>
     <aside><h2>Pra ler depois</h2><div></div></aside>`;
   $('article .over').textContent=doc.kind;
   $('article h1').textContent=doc.title;
@@ -345,3 +345,4 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 route();
+opened=true;
