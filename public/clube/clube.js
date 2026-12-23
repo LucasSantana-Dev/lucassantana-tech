@@ -94,13 +94,19 @@ $('.meeting').insertAdjacentHTML('beforeend', `
  <div class="doors">
    <a class="btn" href="${discordBase}${rooms.dupla}" rel="noopener noreferrer" target="_blank">Abrir sala no Discord</a>
    <small>Para membros do clube</small>
+   <a class="link entrar" href="https://discord.gg/7STvTGESUf" rel="noopener noreferrer" target="_blank">Entrar no clube</a>
  </div>`);
+// Cada origem (?de=x, ?de=meta) tem um convite próprio, pra contar quantas pessoas entraram por ela.
+const convites=new Map([['x','r3AG9GJ5PB'],['meta','trayDERuSV']]);
+const convite='https://discord.gg/'+(convites.get(new URLSearchParams(location.search).get('de'))||'7STvTGESUf');
+for(const link of document.querySelectorAll('.entrar')) link.href=convite;
 const drafts=new Map();
 function invitation(block,doc,where){
  const p=owner(doc);
  block.className='participate';
  block.innerHTML=`
  <div class="identity"><div><b></b><small></small></div></div>
+ <a class="link entrar" href="${convite}" rel="noopener noreferrer" target="_blank">Entrar no clube</a>
  <details><summary>Chamar a turma</summary>
  <div class="intents" role="group" aria-label="Como participar"></div>
  <label for="${where}-request">Seu convite</label>
