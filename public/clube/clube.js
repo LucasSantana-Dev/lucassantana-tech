@@ -94,7 +94,11 @@ $('.meeting').insertAdjacentHTML('beforeend', `
  <div class="doors">
    <a class="btn" href="${discordBase}${rooms.dupla}" rel="noopener noreferrer" target="_blank">Abrir sala no Discord</a>
    <small>Para membros do clube</small>
+   <a class="link entrar" href="https://discord.gg/7STvTGESUf" rel="noopener noreferrer" target="_blank">Entrar no clube</a>
  </div>`);
+// Quem chega por ?de=x usa um convite próprio, pra contar as entradas que vieram do X.
+if(new URLSearchParams(location.search).get('de')==='x')
+ for(const link of document.querySelectorAll('.entrar')) link.href='https://discord.gg/r3AG9GJ5PB';
 const drafts=new Map();
 function invitation(block,doc,where){
  const p=owner(doc);

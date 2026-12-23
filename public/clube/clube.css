@@ -178,11 +178,9 @@ noscript{display:block;padding:24px var(--lado)}
 .crew{grid-template-columns:1fr}
 .meeting{grid-template-columns:1fr auto}
 .message{grid-column:1/-1;grid-row:2}
-}
-@media(max-width:1140px){
 h1{font-size:8vw}
 .cta{position:static;width:auto;padding:0 var(--lado) 28px;display:flex;align-items:center;gap:28px}
-.cta p{margin:0;max-width:46ch}.cta .btn{flex:none}
+.cta p{margin:0;max-width:46ch}.cta a{flex:none}
 }
 @media(max-width:960px){
 :root{--lado:32px}
