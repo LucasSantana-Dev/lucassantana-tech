@@ -51,3 +51,13 @@ Reference lineage:
 - Section rhythm alternates directional entrances to avoid repetitive motion patterns.
 - Mobile collapses to single-column without reducing visual density of key sections.
 - Section order: Hero → Impact → Featured → Deep Dives → Experience → Skills → Contact.
+
+## Clube do Código (`public/clube`)
+
+Tem identidade própria (lousa); o resto deste arquivo é do portfólio e não vale lá.
+
+- Logo: Lucky segurando a bandeira coral com o nome em duas linhas, em Dela Gothic One. Arquivo `logo.webp`.
+- A arte nasce de imagem oficial do Clube. Personagem não se desenha em código, e o nome não sai de gerador de imagem.
+- Altura mínima no cabeçalho: 96 px. Abaixo disso o nome não se lê.
+- Favicon: só a cabeça do Lucky (`favicon.png`). Compartilhamento: `clube-capa.jpg`, 1200x630.
+- Descartado: símbolo geométrico ao lado do nome em fonte comum. Serve pra qualquer app e não diz nada sobre a turma.
