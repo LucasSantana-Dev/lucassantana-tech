@@ -11,7 +11,7 @@ button,input,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0}
 button,a,summary,label:has(input[type=checkbox]){cursor:pointer;touch-action:manipulation}
 h1,h2,h3,p{overflow-wrap:anywhere}
-h1,h2,.btn,.logo{font-family:var(--titulo);font-weight:400}
+h1,h2,.btn{font-family:var(--titulo);font-weight:400}
 h2{font-size:clamp(2.1rem,3.4vw,3rem);line-height:1.1;text-wrap:balance}
 h3{font-weight:900;font-size:1.5rem;line-height:1.25;text-wrap:balance}
 [hidden]{display:none!important}
@@ -32,7 +32,8 @@ p .link{display:inline;min-height:0}
 .link:hover,.topo nav a:hover,footer a:hover{text-decoration-thickness:4px}
 
 .topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 28px;padding:16px var(--lado)}
-.logo{font-size:1.45rem;min-height:44px;display:flex;align-items:center}
+.logo{display:block;flex:none}
+.logo img{height:112px;width:auto}
 .topo nav{display:flex;gap:28px;font-weight:700}
 .topo nav a{display:flex;align-items:center;min-height:44px}
 .topo nav a:hover{text-decoration:underline;text-underline-offset:6px}
@@ -191,6 +192,7 @@ h1{font-size:8vw}
 @media(max-width:700px){
 :root{--lado:20px}
 .topo{padding-block:8px 12px}
+.logo img{height:96px}
 .topo nav{gap:20px}
 h1{font-size:clamp(2.1rem,11vw,4.6rem);padding:4px 0 0 12px}
 h1 span:nth-child(3){position:static;margin:-4px 0 0 .23em}
