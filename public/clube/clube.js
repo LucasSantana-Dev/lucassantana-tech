@@ -10,18 +10,26 @@ const exercises = [
 ];
 const key = 'clube.jornada.v1';
 let persistent = true;
-let state = {};
-try { state = JSON.parse(localStorage.getItem(key)) || {}; }
-catch { persistent = false; }
-let current = stages[state.current] && Number.isInteger(state.current) ? state.current : 0;
-const notes = stages.map((_,i) => {
-  const saved = state.notes?.[i];
-  return { draft: typeof saved?.draft === 'string' ? saved.draft : '', checks: [0,1].map(j=>saved?.checks?.[j] === true) };
-});
+let notes = [];
+let pending = {}; // por etapa, o que mudou nesta aba e ainda não foi gravado
+function load(){
+  let state = {notes}; // se não der pra ler, fica o que já está nesta aba
+  try { state = JSON.parse(localStorage.getItem(key)) || {}; }
+  catch { persistent = false; }
+  notes = stages.map((_,i) => {
+    const saved = state.notes?.[i], mine = pending[i];
+    return { draft: mine?.draft ?? (typeof saved?.draft === 'string' ? saved.draft : ''), checks: [0,1].map(j=>mine?.[j] ?? saved?.checks?.[j] === true) };
+  });
+  return state.current;
+}
+const last = load();
+let current = stages[last] && Number.isInteger(last) ? last : 0;
 const done = note => note.checks.every(Boolean);
 const num = i => String(i+1);
-function save(){
-  try { localStorage.setItem(key, JSON.stringify({current,notes})); persistent=true; }
+function save(edit){
+  pending[current] = {...pending[current],...edit};
+  load(); // outra aba pode ter escrito algo
+  try { localStorage.setItem(key, JSON.stringify({current,notes})); persistent=true; pending={}; }
   catch { persistent=false; }
   notice();
 }
@@ -162,8 +170,8 @@ function invitation(block,doc,where){
 
 function select(i){
   current=i;
-  renderExercise();
   save();
+  renderExercise();
 }
 stages.forEach((doc,i)=>{
   const button = document.createElement('button');
@@ -178,7 +186,6 @@ stages.forEach((doc,i)=>{
 function renderExercise(){
   invitation($('#stage-invite'),stages[current],'stage');
   const [title,prompt,hint,...checks] = exercises[current];
-  const note = notes[current];
   const doc = stages[current];
   $('#exercise').innerHTML = `
     <div class="leitura"><p></p><a class="link"></a></div>
@@ -191,21 +198,27 @@ function renderExercise(){
   $('#exercise p').textContent=doc.summary;
   $('#exercise a').href='#'+doc.id;
   $('#exercise a').textContent='Ler "'+doc.title+'"';
-  $('#draft').value=note.draft;
-  $('#draft').oninput=e=>{note.draft=e.target.value; save(); progress();};
+  $('#draft').oninput=e=>{save({draft:e.target.value}); progress();};
   document.querySelectorAll('.work input').forEach((box,i)=>{
-    box.checked=note.checks[i];
-    box.onchange=()=>{ note.checks[i]=box.checked; save(); progress(); };
+    box.onchange=()=>{ save({[i]:box.checked}); progress(); };
   });
   $('#next').onclick=()=>{
     const i=findNext();
     if(i===-1) location.hash='biblioteca';
     else { select(i); jump($('#jornada')); }
   };
+  fill();
+}
+function fill(){
+  const {draft,checks} = notes[current];
+  $('#draft').value=draft;
+  document.querySelectorAll('.work input').forEach((box,i)=>{box.checked=checks[i];});
   progress();
   notice();
 }
 renderExercise();
+// Outra aba gravou, ou esta voltou do histórico: mostra o texto atual antes de a pessoa continuar escrevendo.
+for(const event of ['storage','pageshow']) window.addEventListener(event,()=>{load(); fill();});
 
 const normalize = text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const plain = html=>{const box=document.createElement('template');box.innerHTML=html;return box.content.textContent.trim();};
