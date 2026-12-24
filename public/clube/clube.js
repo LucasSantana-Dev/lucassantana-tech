@@ -102,7 +102,7 @@ const convite='https://discord.gg/'+(convites.get(new URLSearchParams(location.s
 for(const link of document.querySelectorAll('.entrar')) link.href=convite;
 const drafts=new Map();
 function invitation(block,doc,where){
- const p=owner(doc);
+ const p=owner(doc.guide||doc);
  block.className='participate';
  block.innerHTML=`
  <div class="identity"><div><b></b><small></small></div></div>
@@ -208,14 +208,119 @@ function renderExercise(){
 renderExercise();
 
 const normalize = text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const plain = html=>{const box=document.createElement('template');box.innerHTML=html;return box.content.textContent.trim();};
+const words = html=>html.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
+const slug = text=>normalize(text).replace(/[^a-z0-9]+/g,'-').slice(0,60).replace(/^-|-$/g,'');
+const byId = new Map(docs.map(doc=>[doc.id,doc]));
+// Cada guia vira partes curtas, uma por h2. Curso e trilha continuam numa tela só.
+// O endereço e o progresso usam o título da parte, pra não se perder quando o guia ganha uma parte nova.
+function split(doc){
+  const [intro,...chunks]=doc.html.split(/(?=<h2)/);
+  if(doc.kind==='Curso'||doc.kind==='Trilha'||chunks.length<2) return {intro:doc.html,parts:[]};
+  const parts=[], used=new Set();
+  let label='';
+  const cut=html=>{
+    const found=html.match(/<p><strong>(Etapa \d[^<]*)<\/strong><\/p>\s*$/);
+    label=found?found[1]:'';
+    return found?html.slice(0,found.index):html;
+  };
+  const opening=cut(intro);
+  for(const chunk of chunks){
+    const step=label, html=cut(chunk), previous=parts.at(-1);
+    if(previous&&!step&&words(html)<40){previous.html+=html;continue;}
+    const [,heading,body]=html.match(/^<h2[^>]*>(.*?)<\/h2>(.*)$/s);
+    const title=plain(heading);
+    let id=slug(title);
+    while(used.has(id)) id+='-2';
+    used.add(id);
+    parts.push({id,title,step,html:body});
+  }
+  for(const part of parts) part.minutes=Math.max(1,Math.round(words(part.html)/180));
+  return {intro:opening,parts};
+}
+for(const doc of docs) Object.assign(doc,split(doc));
+const linked = doc=>[...new Set(Array.from(doc.html.matchAll(/href="#([^"/]+)"/g),m=>byId.get(m[1])))].filter(d=>d&&d!==doc);
+
+const readKey='clube.partes.v1';
+let read={done:{},items:{},recent:[]};
+let readSaved=true;
+const plainObject=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+function loadRead(){
+  if(!readSaved) return;
+  let raw;
+  try { raw=localStorage.getItem(readKey); } catch { readSaved=false; return; }
+  let saved={};
+  try { saved=plainObject(JSON.parse(raw)); } catch { /* texto estragado: começa do zero */ }
+  read={done:plainObject(saved.done),items:plainObject(saved.items),recent:Array.isArray(saved.recent)?saved.recent.filter(x=>typeof x==='string'):[]};
+  if(raw===null) importRoadmaps();
+}
+// Quem já marcava etapas nos roadmaps não perde nada. A chave antiga fica onde está.
+function importRoadmaps(){
+  for(const doc of docs.filter(d=>d.kind==='Roadmap')){
+    let old=null;
+    try { old=JSON.parse(localStorage.getItem('clube.roadmap.v1.'+doc.id)); } catch { /* sem progresso antigo */ }
+    if(!Array.isArray(old)||!old.includes(true)) continue;
+    doc.parts.filter(p=>p.step).forEach((p,i)=>{if(old[i]===true) read.done[doc.id+'/'+p.id]=1;});
+    read.recent.push(doc.id);
+  }
+}
+function change(edit){
+  loadRead(); // outra aba pode ter marcado algo
+  edit(read);
+  try { localStorage.setItem(readKey,JSON.stringify(read)); readSaved=true; }
+  catch { readSaved=false; }
+}
+const mark=(set,id,on)=>{if(on) set[id]=1; else delete set[id];};
+const isDone=(doc,part)=>read.done[doc.id+'/'+(part?part.id:'')]===1;
+function progressOf(doc){
+  if(doc.kind==='Trilha'){
+    return linked(doc).map(progressOf).reduce((a,b)=>({done:a.done+b.done,total:a.total+b.total}),{done:0,total:0});
+  }
+  if(!doc.parts.length) return {done:isDone(doc)?1:0,total:1};
+  return {done:doc.parts.filter(p=>isDone(doc,p)).length,total:doc.parts.length};
+}
+const complete=doc=>{const {done,total}=progressOf(doc);return total>0&&done===total;};
+const count=(n,one,many)=>n+' '+(n===1?one:many);
+function progressText(doc){
+  const {done,total}=progressOf(doc);
+  if(doc.kind==='Curso') return done?'✓ Curso concluído':'';
+  if(done===total) return '✓ '+count(total,'parte concluída','partes concluídas');
+  return done?done+' de '+count(total,'parte','partes'):count(total,'parte','partes');
+}
+function meter(doc,where){
+  const {done,total}=progressOf(doc);
+  const box=document.createElement('div');
+  box.className='road-meter';
+  box.innerHTML='<strong></strong><progress></progress>';
+  box.firstChild.textContent=done+' de '+count(total,'parte concluída','partes concluídas')+(readSaved?'':' (só nesta aba)');
+  box.lastChild.max=total;
+  box.lastChild.value=done;
+  box.lastChild.setAttribute('aria-label',where);
+  return box;
+}
+loadRead();
+
 const search = $('input[type=search]');
 const searchable = docs.map(doc=>normalize([doc.title,doc.summary,doc.kind].join(' ')));
 let filter = 'Todos';
-function card(doc){
+// Procura primeiro no guia, depois no título das partes e por último no texto delas.
+let deep;
+function find(doc,i,terms){
+  if(terms.every(q=>searchable[i].includes(q))) return {doc,rank:0};
+  if(terms.some(q=>q.length<3)) return null;
+  deep??=docs.map(d=>d.parts.map(p=>({part:p,title:normalize(p.title),text:normalize(p.title+' '+p.html.replace(/<[^>]+>/g,' '))})));
+  const hit=(field,rank)=>{
+    const found=deep[i].find(p=>terms.every(q=>p[field].includes(q)));
+    return found&&{doc,part:found.part,rank};
+  };
+  return hit('title',1)||hit('text',2)||null;
+}
+function card(doc,part){
   const link=document.createElement('a');
   link.className='card';
-  link.href='#'+doc.id;
-  link.innerHTML='<small></small><h3></h3><p></p>';
+  link.href='#'+doc.id+(part?'/'+part.id:'');
+  link.innerHTML='<small></small><h3></h3><p></p><p class="conta"></p>';
+  link.lastChild.textContent=[part&&'Na parte "'+part.title+'"',progressText(doc)].filter(Boolean).join(' · ');
   link.children[0].textContent=doc.kind;
   link.children[1].textContent=doc.title;
   link.children[2].textContent=doc.summary;
@@ -232,9 +337,9 @@ $('#more').onclick=()=>{
 };
 function library(){
   const terms=normalize(search.value.trim()).split(/\s+/);
-  const matches=docs.filter((doc,i)=>(!person||person.topic.test(doc.id))&&(filter==='Todos'||doc.kind===filter) && terms.every(q=>searchable[i].includes(q)));
+  const matches=docs.map((doc,i)=>(!person||person.topic.test(doc.id))&&(filter==='Todos'||doc.kind===filter)&&find(doc,i,terms)).filter(Boolean).sort((a,b)=>a.rank-b.rank);
   $('#results').textContent=matches.length ? Math.min(limit,matches.length)+' de '+matches.length+(matches.length===1?' material':' materiais') : 'Não achei nada por aqui. Tenta outro assunto ou muda o filtro.';
-  $('#cards').replaceChildren(...matches.slice(0,limit).map(card));
+  $('#cards').replaceChildren(...matches.slice(0,limit).map(m=>card(m.doc,m.part)));
   $('#more').hidden=limit>=matches.length;
   document.querySelectorAll('#filters button').forEach(b=>b.setAttribute('aria-pressed',filter===b.textContent));
 }
@@ -246,6 +351,19 @@ for(const kind of new Set(['Todos', ...docs.map(d=>d.kind)])){
 }
 search.oninput=()=>{limit=pageSize; library();};
 library();
+function ongoing(){
+  const open=read.recent.map(id=>byId.get(id)).filter(doc=>doc?.parts.length&&!complete(doc)).slice(0,3);
+  const total=docs.filter(doc=>doc.parts.length).reduce((sum,doc)=>sum+progressOf(doc).done,0);
+  $('#andamento').hidden=!open.length&&!total;
+  $('#andamento h2').textContent=open.length?'Continua de onde parou':'Seu progresso';
+  $('#andamento p').textContent=(total?'Você já terminou '+count(total,'parte','partes')+'.':'Quando terminar uma parte, ela conta aqui.')
+    +(readSaved?' Seu progresso fica só neste navegador.':' Não deu pra salvar neste navegador, então vale só enquanto a aba estiver aberta.');
+  $('#andamento div').replaceChildren(...open.map(doc=>{
+    const next=doc.parts.find(p=>!isDone(doc,p)), link=card(doc,next);
+    link.lastChild.textContent=progressText(doc)+' · Próxima: '+next.title;
+    return link;
+  }));
+}
 
 const reader=$('article');
 const homeTitle=document.title;
@@ -255,47 +373,157 @@ function jump(el){
   else el.scrollIntoView();
 }
 
-const roadmapCache = new Map();
-const pendingRoadmaps = new Set();
-function roadmap(doc){
-  const headings=Array.from(reader.querySelectorAll('.body p > strong'))
-    .filter(el=>/^Etapa \d+/i.test(el.textContent.trim()))
-    .map(el=>el.parentElement.nextElementSibling)
-    .filter(el=>el?.tagName==='H2');
-  if(!headings.length) return;
-  const storageKey='clube.roadmap.v1.'+doc.id;
-  let saved=roadmapCache.get(doc.id);
-  let available=!pendingRoadmaps.has(doc.id);
-  try { if(available) saved=JSON.parse(localStorage.getItem(storageKey)) || saved; }
-  catch { available=false; }
-  const values=headings.map((_,i)=>saved?.[i]===true);
-  roadmapCache.set(doc.id,values);
-  const meter=document.createElement('div');
-  meter.className='road-meter';
-  meter.innerHTML='<strong role="status"></strong><progress aria-label="Progresso do roadmap"></progress>';
-  $('.body').before(meter);
-  const bar=meter.querySelector('progress');
-  bar.max=headings.length;
-  function refresh(){
-    bar.value=values.filter(Boolean).length;
-    meter.firstChild.textContent=bar.value+' de '+bar.max+' etapas concluídas'+(available?' neste navegador':' (apenas nesta aba)');
+// Listas do roadmap que são pra fazer, não só pra ler.
+const todo=/^(O que estudar|Projetos|Confira o que você construiu)$/;
+function interactive(body,doc,part){
+  if(part&&doc.kind==='Roadmap') for(const heading of body.querySelectorAll('h3')){
+    const list=heading.nextElementSibling;
+    if(!todo.test(heading.textContent.trim())||list?.tagName!=='UL') continue;
+    list.className='tarefas';
+    for(const item of list.children){
+      const id=[doc.id,part.id,slug(item.textContent)].join('/');
+      const box=document.createElement('input');
+      box.type='checkbox';
+      box.checked=read.items[id]===1;
+      box.onchange=()=>change(r=>mark(r.items,id,box.checked));
+      const text=document.createElement('span');
+      text.append(...item.childNodes);
+      // Com link dentro, o texto não pode ser rótulo: o toque abriria o link.
+      const row=document.createElement(text.querySelector('a')?'div':'label');
+      if(row.tagName==='DIV') box.setAttribute('aria-label',text.textContent);
+      row.append(box,text);
+      item.append(row);
+    }
   }
-  headings.forEach((heading,i)=>{
+  // Citação com um parágrafo só, sem rótulo (DICA, NOTA), é pedido pronto pra colar na IA.
+  for(const quote of body.querySelectorAll('blockquote')){
+    const text=quote.firstElementChild;
+    if(quote.childElementCount!==1||text.tagName!=='P'||text.querySelector('strong,b')) continue;
+    const button=document.createElement('button'), note=document.createElement('span'), row=document.createElement('div');
+    button.className='link';
+    button.textContent='Copiar pedido';
+    note.setAttribute('role','status');
+    button.onclick=async()=>{
+      try {
+        await navigator.clipboard.writeText(text.textContent.trim());
+        note.textContent=text.textContent.includes('[')?'Copiado. Troca o que está entre colchetes.':'Copiado.';
+      } catch {
+        getSelection().selectAllChildren(text);
+        note.textContent='O texto está selecionado, é só copiar.';
+      }
+    };
+    row.className='row';
+    row.append(button,note);
+    quote.append(row);
+  }
+  body.querySelectorAll('table').forEach(table=>{
+    const box=document.createElement('div');
+    box.className='scroll';
+    box.tabIndex=0;
+    table.replaceWith(box);
+    box.append(table);
+  });
+}
+function goTo(href,text){
+  const link=document.createElement('a');
+  link.className='btn';
+  link.href='#'+href;
+  link.textContent=text;
+  return link;
+}
+function cover(doc){
+  const stage=stages.includes(doc);
+  reader.innerHTML=`
+    <a class="link" href="#biblioteca">← Biblioteca</a>
+    <div class="over"></div><h1></h1>
+    <div class="body"></div><div id="track"></div>
+    <div id="reader-invite"></div>
+    <aside><h2>Pra ler depois</h2><div></div></aside>`;
+  const minutes=doc.parts.reduce((sum,p)=>sum+p.minutes,0);
+  $('article .over').textContent=doc.kind+(minutes?' · '+count(doc.parts.length,'parte','partes')+' · '+minutes+' min de leitura':'');
+  $('article h1').textContent=doc.title;
+  const body=$('article .body'), track=$('#track');
+  // materiais.js contém apenas fragmentos sanitizados na geração do catálogo.
+  body.innerHTML=doc.intro;
+  body.hidden=!doc.intro.trim();
+  interactive(body,doc);
+  if(doc.parts.length){
+    const next=doc.parts.find(p=>!isDone(doc,p));
+    const list=document.createElement('ol');
+    list.className='partes';
+    doc.parts.forEach((part,i)=>{
+      const item=document.createElement('li'), ok=isDone(doc,part);
+      item.innerHTML='<a><b aria-hidden="true"></b><span><strong></strong><small></small></span></a>';
+      const link=item.firstChild;
+      link.href='#'+doc.id+'/'+part.id;
+      link.classList.toggle('feita',ok);
+      link.firstChild.textContent=ok?'✓':num(i);
+      item.querySelector('strong').textContent=part.title;
+      item.querySelector('small').textContent=[part.step,part.minutes+' min',ok&&'concluída'].filter(Boolean).join(' · ');
+      list.append(item);
+    });
+    track.append(meter(doc,'Progresso neste guia'),
+      next?goTo(doc.id+'/'+next.id,(progressOf(doc).done?'Continuar na parte ':'Começar pela parte ')+(doc.parts.indexOf(next)+1))
+        :stage?goTo('jornada','Fazer o exercício'):goTo(doc.id+'/'+doc.parts[0].id,'Reler desde o começo'),
+      list);
+  }else if(doc.kind==='Trilha'){
+    body.before(meter(doc,'Progresso na trilha'));
+    for(const link of body.querySelectorAll('ol a[href^="#"]')){
+      const target=byId.get(link.hash.slice(1));
+      if(!target) continue;
+      const info=document.createElement('small');
+      info.textContent=progressText(target);
+      link.after(info);
+    }
+    const next=linked(doc).find(d=>!complete(d));
+    if(next) track.append(goTo(next.id,progressOf(doc).done?'Continuar a trilha':'Começar a trilha'));
+  }else{
     const label=document.createElement('label');
     label.className='mark';
-    label.innerHTML='<input type="checkbox"> Etapa concluída';
-    const box=label.firstChild;
-    box.checked=values[i];
-    box.setAttribute('aria-label','Etapa concluída: '+heading.textContent);
-    box.onchange=()=>{
-      values[i]=box.checked;
-      try { localStorage.setItem(storageKey,JSON.stringify(values)); pendingRoadmaps.delete(doc.id); available=true; }
-      catch { pendingRoadmaps.add(doc.id); available=false; }
-      refresh();
-    };
-    heading.after(label);
-  });
-  refresh();
+    label.innerHTML='<input type="checkbox"> Terminei este curso';
+    label.firstChild.checked=isDone(doc);
+    label.firstChild.onchange=e=>change(r=>mark(r.done,doc.id+'/',e.target.checked));
+    track.append(label);
+  }
+  invitation($('#reader-invite'),doc,'reader');
+  const similar=docs.filter(d=>d.kind===doc.kind);
+  const related=[...new Set([...linked(doc),...similar.slice(similar.indexOf(doc)+1),...similar,...docs])].filter(d=>d!==doc);
+  $('aside div').append(...related.slice(0,2).map(d=>card(d)));
+}
+function page(doc,part){
+  const i=doc.parts.indexOf(part), last=i===doc.parts.length-1;
+  change(r=>{r.recent=[doc.id,...r.recent.filter(id=>id!==doc.id)].slice(0,12);});
+  const ok=isDone(doc,part);
+  reader.innerHTML=`
+    <a class="link" href="#${doc.id}"></a>
+    <div class="over"></div><h1 class="parte"></h1>
+    <div class="body"></div>
+    <div class="passo"><button class="btn"></button><button class="link" id="undo">Marcar como não terminada</button></div>
+    <nav class="passo" aria-label="Partes do guia"></nav>
+    <div id="reader-invite"></div>`;
+  reader.firstElementChild.textContent='← '+doc.title;
+  $('article .over').textContent=['Parte '+(i+1)+' de '+doc.parts.length,part.step,part.minutes+' min'].filter(Boolean).join(' · ');
+  $('article h1').textContent=part.title;
+  $('article .over').before(meter(doc,'Progresso neste guia'));
+  $('article .body').innerHTML=part.html;
+  interactive($('article .body'),doc,part);
+  const button=$('.passo .btn');
+  button.textContent=last?(ok?'Voltar pro guia':'Terminei esta parte'):(ok?'Ir':'Terminei, ir')+' pra parte '+(i+2);
+  button.onclick=()=>{
+    change(r=>mark(r.done,doc.id+'/'+part.id,true));
+    location.hash=last?doc.id:doc.id+'/'+doc.parts[i+1].id;
+  };
+  $('#undo').hidden=!ok;
+  $('#undo').onclick=()=>{change(r=>mark(r.done,doc.id+'/'+part.id,false));page(doc,part);jump(reader);};
+  const step=(target,text)=>{
+    const link=goTo(doc.id+(target?'/'+target.id:''),text);
+    link.className='link';
+    $('nav.passo').append(link);
+  };
+  if(i) step(doc.parts[i-1],'← Parte '+i);
+  step(null,'Ver todas as partes');
+  if(!last&&!ok) step(doc.parts[i+1],'Pular pra parte '+(i+2));
+  invitation($('#reader-invite'),{id:doc.id+'/'+part.id,title:doc.title+': '+part.title,guide:doc},'reader');
 }
 let opened=false;
 function route(){
@@ -309,8 +537,11 @@ function route(){
   $('#activeArea').hidden=!person;
   $('#activeArea strong').textContent=person ? person.area+' · '+person.name : '';
   for(const link of document.querySelectorAll('#people a')) link.setAttribute('aria-current',String(link.hash==='#'+person?.key));
+  loadRead();
   library();
-  const doc=docs.find(d=>d.id===id);
+  ongoing();
+  const [docId,partId]=id.split('/');
+  const doc=byId.get(docId);
   $('#home').hidden=!!doc;
   reader.hidden=!doc;
   if(!doc){
@@ -320,33 +551,11 @@ function route(){
     if(id||opened) jump(match||id==='todas'?$('#biblioteca'):section);
     return;
   }
-  document.title=doc.title+' | Clube do Código';
+  const part=doc.parts.find(p=>p.id===partId);
+  document.title=(part?part.title+' · ':'')+doc.title+' | Clube do Código';
   const stage=stages.indexOf(doc);
   if(stage>=0) select(stage);
-  reader.innerHTML=`
-    <a class="link" href="#biblioteca">← Biblioteca</a>
-    <div class="over"></div><h1></h1>
-    <div id="reader-invite"></div><div class="body"></div>
-    <a class="btn" href="#jornada">${stage>=0?'Fazer exercício':'Ir pra jornada'}</a>
-    <aside><h2>Pra ler depois</h2><div></div></aside>`;
-  $('article .over').textContent=doc.kind;
-  $('article h1').textContent=doc.title;
-  invitation($('#reader-invite'),doc,'reader');
-  // data.js contém apenas fragmentos sanitizados na geração do catálogo.
-  $('.body').innerHTML=doc.html;
-  if(doc.kind==='Roadmap') roadmap(doc);
-  reader.querySelectorAll('table').forEach(table=>{
-    const box=document.createElement('div');
-    box.className='scroll';
-    box.tabIndex=0;
-    table.replaceWith(box);
-    box.append(table);
-  });
-  const refs=Array.from(reader.querySelectorAll('.body a[href^="#"]'),a=>docs.find(d=>d.id===a.hash.slice(1)));
-  const similar=docs.filter(d=>d.kind===doc.kind);
-  const idx=similar.indexOf(doc);
-  const related=[...new Set([...refs,...similar.slice(idx+1),...similar,...docs])].filter(d=>d && d!==doc);
-  $('aside div').append(...related.slice(0,2).map(card));
+  if(part) page(doc,part); else cover(doc);
   jump(reader);
 }
 window.addEventListener('hashchange',route);
