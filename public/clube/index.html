@@ -27,12 +27,14 @@
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&amp;family=Yusei+Magic&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap">
+<script>(function(){var t;try{t=localStorage.getItem('clube.tema.v1')}catch(e){}if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro';document.documentElement.dataset.tema=t})()</script>
 <link rel="stylesheet" href="./clube.css">
 </head><body>
 <a class="skip" href="#principal">Pular pro conteúdo</a>
 <header class="topo">
 <a href="#inicio" class="logo"><img src="./logo.webp" width="510" height="320" alt="Clube do Código"></a>
 <nav aria-label="Principal"><a href="#jornada">Jornada</a><a href="#biblioteca">Biblioteca</a><a href="#ferramentas">Ferramentas</a></nav>
+<button type="button" class="tema" hidden></button>
 </header>
 <main id="principal" tabindex="-1">
 <div id="home">
@@ -98,6 +100,7 @@
 <noscript>Ativa o JavaScript do navegador pra abrir a jornada e a biblioteca.</noscript>
 </main>
 <footer><strong>Clube do Código</strong> <a href="#inicio">Voltar ao início ↑</a></footer>
+<script src="./tema.js"></script>
 <script src="./materiais.js"></script>
 <script src="./clube.js"></script>
 </body>
