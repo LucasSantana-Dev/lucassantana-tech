@@ -239,6 +239,23 @@ describe("com o catálogo de verdade", () => {
     if (finished) expect(rows.every((row) => row[2] === finished)).toBe(true);
   });
 
+  it("todo link exportado aponta pra material e parte que existem", () => {
+    const all = progresso("uma");
+    const exported = [win.CADERNO.tabela(all), win.CADERNO.notaGeral(all), ...all.map((data: object) => win.CADERNO.notaDoGuia(data))].join("\n");
+    const targets = [...exported.matchAll(/https:\/\/lucassantana\.tech\/clube\/#([^\s)",]*)/g)].map((m) => m[1]);
+    expect(targets.length).toBeGreaterThan(500);
+    const real = new Set(app.docs.flatMap((d: Doc & { parts: { id: string }[] }) => [d.id, ...d.parts.map((p) => `${d.id}/${p.id}`)]));
+    expect(targets.filter((target) => !real.has(target))).toEqual([]);
+  });
+
+  it("guia pela metade sai desmarcado dentro da trilha", () => {
+    const all = progresso("uma");
+    const trilha = all[app.docs.findIndex((d: Doc) => d.kind === "Trilha")];
+    const metade = app.docs.filter((d: { id: string; parts: unknown[] }) => d.parts.length > 1 && trilha.items.some((i: { url: string }) => i.url === d.id));
+    expect(metade.length).toBeGreaterThan(0);
+    for (const doc of metade) expect(win.CADERNO.listaDoGuia(trilha)).toContain(`- [ ] [${doc.title}](${BASE}${doc.id})`);
+  });
+
   it("mostra a etapa do roadmap e leva pro endereço de cada parte", () => {
     const all = progresso("uma");
     const roadmap = app.docs.findIndex((d: { parts: { step: string }[]; kind: string }) => d.kind === "Roadmap" && d.parts.some((p) => p.step));
@@ -389,6 +406,14 @@ describe("na tela", () => {
     expect(await row()).toBe("estudando");
     localStorage.removeItem("clube.jornada.v1");
     expect(await row()).toBe("não comecei");
+  });
+
+  it("a exportação na página do guia relê o progresso na hora do clique", async () => {
+    const doc = app.docs.find((d: Doc) => d.title === "Git e GitHub do zero");
+    go(doc.id);
+    localStorage.setItem("clube.partes.v1", JSON.stringify({ done: { [`${doc.id}/${doc.parts[0].id}`]: 1 } }));
+    await click("article .caderno", "Baixar nota (.md)");
+    expect(frontmatter(await read(downloads[0].blob)).partes_feitas).toBe(1);
   });
 
   it("chega na seção pelo endereço e só mostra o atalho pra quem tem progresso", () => {
