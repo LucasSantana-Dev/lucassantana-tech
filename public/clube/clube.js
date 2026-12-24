@@ -3,10 +3,10 @@ const $ = s => document.querySelector(s);
 const docs = window.CLUBE;
 const stages = docs.slice(0,4);
 const exercises = [
-  ['Escreva sua apresentação', 'Em três linhas, conta em que área você quer trabalhar e que problema resolveu num projeto seu.', 'Quero trabalhar com… No meu projeto…', 'Defini uma área de interesse', 'Incluí um exemplo do meu trabalho'],
-  ['Conte a história de um projeto', 'Pensa num projeto que você mostraria numa entrevista. O que precisava funcionar? Que decisão você tomou e como testou?', 'O desafio era… Escolhi… Verifiquei…', 'Registrei uma decisão técnica', 'Contei como testei o resultado'],
-  ['Compare duas vagas', 'Pra cada vaga, anota o que você já sabe e o que precisa aprender. Que pergunta faria na entrevista? Em qual vaga tentaria primeiro?', 'Vaga A… Vaga B… Vou tentar primeiro…', 'Comparei os requisitos com minha experiência', 'Expliquei por que escolhi essa vaga'],
-  ['Planeje uma mudança no projeto', 'Escolhe uma melhoria pequena. Como você vai saber se deu certo? Anota os passos e marca quando quer pedir uma revisão.', 'Objetivo… Passos… Vou pedir revisão quando…', 'Defini como medir o resultado', 'Decidi quando pedir uma revisão']
+  ['Escreve sua apresentação', 'Em três linhas, conta em que área você quer trabalhar e que problema resolveu num projeto seu.', 'Quero trabalhar com… No meu projeto…', 'Disse em que área quero trabalhar', 'Incluí um exemplo do meu trabalho'],
+  ['Conta a história de um projeto', 'Pensa num projeto que você mostraria numa entrevista. O que precisava funcionar? Que decisão você tomou e como testou?', 'O desafio era… Escolhi… Verifiquei…', 'Contei uma decisão que tomei', 'Expliquei como testei'],
+  ['Compara duas vagas', 'Pra cada vaga, anota o que você já sabe e o que precisa aprender. Que pergunta faria na entrevista? Em qual tentaria primeiro?', 'Vaga A… Vaga B… Vou tentar primeiro…', 'Comparei os requisitos com o que já sei', 'Expliquei por que escolhi essa vaga'],
+  ['Planeja uma mudança no projeto', 'Escolhe uma melhoria pequena. Como você vai saber se deu certo? Anota os passos e marca quando quer pedir uma revisão.', 'Objetivo… Passos… Vou pedir revisão quando…', 'Sei como ver se deu certo', 'Decidi quando pedir uma revisão']
 ];
 const key = 'clube.jornada.v1';
 let persistent = true;
@@ -26,7 +26,7 @@ function save(){
   notice();
 }
 function notice(){
-  const info = persistent ? 'Rascunho e progresso ficam só neste navegador.' : 'Não deu pra salvar aqui. Copie seu texto antes de sair.';
+  const info = persistent ? 'Seu rascunho e seu progresso ficam só neste navegador.' : 'Não deu pra salvar aqui. Copia seu texto antes de sair.';
   if($('#local').textContent!==info) $('#local').textContent=info;
 }
 function progress(){
@@ -93,8 +93,8 @@ const actions=[
 $('.meeting').insertAdjacentHTML('beforeend', `
  <div class="doors">
    <a class="btn" href="${discordBase}${rooms.dupla}" rel="noopener noreferrer" target="_blank">Abrir sala no Discord</a>
-   <small>Para membros do clube</small>
-   <a class="link entrar" href="https://discord.gg/7STvTGESUf" rel="noopener noreferrer" target="_blank">Entrar no clube</a>
+   <small>Precisa já estar no clube</small>
+   <a class="link entrar" href="https://discord.gg/7STvTGESUf" rel="noopener noreferrer" target="_blank">Entrar no Discord</a>
  </div>`);
 // Cada origem (?de=x, ?de=meta) tem um convite próprio, pra contar quantas pessoas entraram por ela.
 const convites=new Map([['x','r3AG9GJ5PB'],['meta','trayDERuSV']]);
@@ -106,16 +106,16 @@ function invitation(block,doc,where){
  block.className='participate';
  block.innerHTML=`
  <div class="identity"><div><b></b><small></small></div></div>
- <a class="link entrar" href="${convite}" rel="noopener noreferrer" target="_blank">Entrar no clube</a>
+ <a class="link entrar" href="${convite}" rel="noopener noreferrer" target="_blank">Entrar no Discord</a>
  <details><summary>Chamar a turma</summary>
  <div class="intents" role="group" aria-label="Como participar"></div>
- <label for="${where}-request">Seu convite</label>
+ <label for="${where}-request">Sua mensagem</label>
  <textarea id="${where}-request" rows="3" spellcheck="true" aria-describedby="${where}-help"></textarea>
- <small id="${where}-help">Pode editar antes de copiar. O site não envia nada pro Discord.</small>
- <div class="row options"><button class="btn copy">Copiar convite</button>
+ <small id="${where}-help">Dá pra editar antes de copiar. O site não manda nada pro Discord.</small>
+ <div class="row options"><button class="btn copy">Copiar mensagem</button>
  <a class="link channel" rel="noopener noreferrer" target="_blank"></a></div>
  <p class="feedback" role="status"></p>
- <small class="members">Pra abrir o canal, você precisa fazer parte do Discord do clube.</small>
+ <small class="members">Pra abrir o canal, você precisa estar no Discord do clube.</small>
  </details>`;
  const find=s=>block.querySelector(s);
  find('.identity').prepend(portrait(p));
@@ -151,11 +151,11 @@ function invitation(block,doc,where){
   const start=++revision;
   try{
    await navigator.clipboard.writeText(message.value);
-   if(start===revision)note.textContent='Convite copiado. É só colar no Discord.';
+   if(start===revision)note.textContent='Mensagem copiada. É só colar no Discord.';
   }catch{
    if(start!==revision)return;
    message.focus();message.select();
-   note.textContent='Não deu pra copiar. Use a opção Copiar no texto selecionado.';
+   note.textContent='Não deu pra copiar daqui. O texto já está selecionado, é só usar Copiar.';
   }
  };
 }
@@ -233,7 +233,7 @@ $('#more').onclick=()=>{
 function library(){
   const terms=normalize(search.value.trim()).split(/\s+/);
   const matches=docs.filter((doc,i)=>(!person||person.topic.test(doc.id))&&(filter==='Todos'||doc.kind===filter) && terms.every(q=>searchable[i].includes(q)));
-  $('#results').textContent=matches.length ? Math.min(limit,matches.length)+' de '+matches.length+(matches.length===1?' material':' materiais') : 'Não achei nada por aqui. Tente outro assunto ou mude o filtro.';
+  $('#results').textContent=matches.length ? Math.min(limit,matches.length)+' de '+matches.length+(matches.length===1?' material':' materiais') : 'Não achei nada por aqui. Tenta outro assunto ou muda o filtro.';
   $('#cards').replaceChildren(...matches.slice(0,limit).map(card));
   $('#more').hidden=limit>=matches.length;
   document.querySelectorAll('#filters button').forEach(b=>b.setAttribute('aria-pressed',filter===b.textContent));
@@ -327,7 +327,7 @@ function route(){
     <a class="link" href="#biblioteca">← Biblioteca</a>
     <div class="over"></div><h1></h1>
     <div id="reader-invite"></div><div class="body"></div>
-    <a class="btn" href="#jornada">${stage>=0?'Fazer exercício':'Ir para a jornada'}</a>
+    <a class="btn" href="#jornada">${stage>=0?'Fazer exercício':'Ir pra jornada'}</a>
     <aside><h2>Pra ler depois</h2><div></div></aside>`;
   $('article .over').textContent=doc.kind;
   $('article h1').textContent=doc.title;
