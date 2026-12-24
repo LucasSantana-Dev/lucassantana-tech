@@ -470,7 +470,131 @@ function levels(body){
   });
 }
 
+// Exercícios declarados no conteúdo com data-treino. Sem este código o texto continua legível.
+let fields=0;
+function feedback(box){
+  const note=element('div','retorno');
+  note.setAttribute('role','status');
+  box.append(note);
+  return (state,...content)=>{
+    note.dataset.estado=state;
+    note.replaceChildren(...content);
+  };
+}
+function action(text,run,className='btn'){
+  const button=element('button',className,text);
+  button.type='button';
+  button.onclick=run;
+  return button;
+}
+const trainers={
+  // <ul><li [data-certa]>opção <span data-porque>motivo</span></li></ul>
+  escolha(box){
+    const list=box.querySelector('ul'), options=[];
+    for(const item of list.children){
+      const why=item.querySelector('[data-porque]');
+      why.remove();
+      const button=action('',()=>{
+        for(const other of options){
+          other.setAttribute('aria-pressed',other===button);
+          delete other.dataset.estado;
+        }
+        button.dataset.estado=item.hasAttribute('data-certa')?'certo':'errado';
+        say(button.dataset.estado,...why.cloneNode(true).childNodes);
+      },'opcao');
+      button.append(...item.childNodes);
+      button.setAttribute('aria-pressed','false');
+      item.append(button);
+      options.push(button);
+    }
+    const say=feedback(box);
+  },
+  // <ol> escrita na ordem certa, mais <p data-porque>
+  ordem(box){
+    const list=box.querySelector('ol'), why=box.querySelector('[data-porque]');
+    why.remove();
+    const right=[...list.children];
+    const mixed=[...right];
+    while(mixed.length>1&&mixed.every((item,i)=>item===right[i])) mixed.sort(()=>Math.random()-.5);
+    for(const item of right){
+      const text=element('span');
+      text.append(...item.childNodes);
+      const move=(step,button)=>{
+        const items=[...list.children], from=items.indexOf(item), to=from+step;
+        if(to<0||to>=items.length) return;
+        // Move o vizinho, não o item: o foco continua no botão.
+        if(step<0) item.after(items[to]); else item.before(items[to]);
+        limits();
+        say('',text.firstChild.textContent+' agora é o '+(to+1)+'º.');
+      };
+      const arrows=element('span','setas');
+      for(const [step,sign,label] of [[-1,'↑','Subir'],[1,'↓','Descer']]){
+        const button=action(sign,()=>move(step,button),'seta');
+        button.setAttribute('aria-label',label+': '+text.textContent);
+        arrows.append(button);
+      }
+      item.append(text,arrows);
+    }
+    list.append(...mixed);
+    const limits=()=>[...list.children].forEach((item,i,all)=>{
+      const [up,down]=item.querySelectorAll('.seta');
+      up.setAttribute('aria-disabled',i===0);
+      down.setAttribute('aria-disabled',i===all.length-1);
+    });
+    limits();
+    box.append(action('Conferir',()=>{
+      const wrong=[...list.children].findIndex((item,i)=>item!==right[i]);
+      if(wrong<0) say('certo','✓ Isso. ',...why.cloneNode(true).childNodes);
+      else say('errado','✗ Ainda não. O '+(wrong+1)+'º passo tá fora do lugar.');
+    }));
+    const say=feedback(box);
+  },
+  // data-aceita é uma expressão regular. <pre data-resposta>, <pre data-saida> ($texto = o que foi capturado) e <p data-dica>.
+  digite(box){
+    const part=name=>{const node=box.querySelector('[data-'+name+']');node.remove();return node.textContent.trim();};
+    const answer=part('resposta'), output=part('saida'), tip=part('dica');
+    const accepted=new RegExp(box.dataset.aceita);
+    const form=element('form','terminal'), label=element('label','','Terminal de treino: nada roda de verdade'), input=element('input');
+    input.id='treino-'+(++fields);
+    label.htmlFor=input.id;
+    input.autocomplete='off';
+    input.spellcheck=false;
+    input.setAttribute('autocapitalize','off');
+    input.setAttribute('autocorrect','off');
+    const screen=element('pre');
+    screen.hidden=true;
+    const line=element('div','linha'), sign=element('span','','$');
+    sign.setAttribute('aria-hidden','true');
+    const run=element('button','roda','Enter');
+    line.append(sign,input,run);
+    form.append(label,line,screen);
+    box.append(form);
+    const reveal=action('Ver resposta',()=>say('','Uma resposta que vale: ',element('code','',answer)),'link');
+    reveal.hidden=true;
+    const say=feedback(box);
+    box.append(reveal);
+    form.onsubmit=event=>{
+      event.preventDefault();
+      // Teclado de celular troca aspas retas por curvas.
+      const typed=input.value.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim().replace(/^\$\s*/,'');
+      if(!typed) return say('','Digita o comando antes.');
+      const match=typed.match(accepted);
+      screen.hidden=!match;
+      if(match){
+        const captured=match.slice(1).find(Boolean)||'';
+        screen.textContent=output.replace('$texto',()=>captured);
+        // A saída já está na tela; o texto escondido serve pro leitor de tela.
+        say('certo','✓ Isso.',element('span','so-leitor',' Saída de exemplo: '+screen.textContent));
+      }else{
+        reveal.hidden=false;
+        say('errado','✗ Ainda não. '+tip);
+      }
+    };
+  }
+};
+
 function interactive(body,doc,part){
+  for(const box of body.querySelectorAll('[data-treino]')) trainers[box.dataset.treino]?.(box);
   if(part&&doc.kind==='Roadmap') for(const heading of body.querySelectorAll('h3')){
     const list=heading.nextElementSibling;
     if(!todo.test(heading.textContent.trim())||list?.tagName!=='UL') continue;
