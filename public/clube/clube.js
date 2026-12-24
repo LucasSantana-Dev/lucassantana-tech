@@ -286,9 +286,18 @@ function progressOf(doc){
 const complete=doc=>{const {done,total}=progressOf(doc);return total>0&&done===total;};
 // Progresso no formato que o caderno.js escreve.
 const linha=(doc,part)=>({title:(part||doc).title,url:doc.id+(part?'/'+part.id:''),step:part?.step,minutes:part?.minutes,done:isDone(doc,part)});
+// Algo marcado sem parte terminada: tarefa ou projeto do roadmap, ou exercício da Jornada.
+function started(doc){
+  if(Object.keys(read.items).some(k=>k.replace(/^escolha\//,'').startsWith(doc.id+'/'))) return true;
+  const i=stages.indexOf(doc);
+  let note=notes[i];
+  // Lê o que está salvo, porque outra aba pode ter mexido.
+  if(i>=0&&persistent) try { note=JSON.parse(localStorage.getItem(key))?.notes?.[i]; } catch { /* fica o desta aba */ }
+  return !!(note?.draft?.trim?.()||note?.checks?.includes?.(true));
+}
 function dados(doc){
   const items=doc.kind==='Trilha'?linked(doc).map(d=>({title:d.title,url:d.id,done:complete(d)})):doc.parts.length?doc.parts.map(p=>linha(doc,p)):[linha(doc)];
-  return {title:doc.title,kind:doc.kind,url:doc.id,...progressOf(doc),items};
+  return {title:doc.title,kind:doc.kind,url:doc.id,...progressOf(doc),started:started(doc),items};
 }
 const count=(n,one,many)=>n+' '+(n===1?one:many);
 function progressText(doc){

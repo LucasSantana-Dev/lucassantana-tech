@@ -15,7 +15,7 @@ function nomeDeArquivo(title){
 }
 // Sem overwrite, append nem prepend: nota que a pessoa já escreveu fica como está.
 const linkDoObsidian=name=>'obsidian://new?file='+encodeURIComponent(name)+'&clipboard=true';
-const status=({done,total})=>!done?'não comecei':done<total?'estudando':'concluído';
+const status=({done,total,started})=>done&&done===total?'concluído':done||started?'estudando':'não comecei';
 // Data do aparelho: toISOString daria o dia em UTC.
 const dia=date=>[date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 // Texto entre aspas no formato do JSON também é YAML válido.

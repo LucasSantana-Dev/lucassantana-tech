@@ -359,6 +359,19 @@ describe("na tela", () => {
     expect(document.querySelector("article .caderno")).toBeNull();
   });
 
+  it("relê a Jornada na hora do clique, inclusive mudada em outra aba", async () => {
+    const stage = app.docs[2];
+    const row = async () => {
+      await click("#caderno", "Baixar tabela pro Notion");
+      return parseCsv(await read(downloads.at(-1)!.blob)).find((r) => r[0] === stage.title)![2];
+    };
+    expect(await row()).toBe("não comecei");
+    localStorage.setItem("clube.jornada.v1", JSON.stringify({ notes: [{}, {}, { checks: [true, false] }] }));
+    expect(await row()).toBe("estudando");
+    localStorage.removeItem("clube.jornada.v1");
+    expect(await row()).toBe("não comecei");
+  });
+
   it("chega na seção pelo endereço e só mostra o atalho pra quem tem progresso", () => {
     const shortcut = () => document.querySelector<HTMLAnchorElement>("#andamento a[href='#caderno']")!;
     expect(shortcut().hidden).toBe(true);
@@ -367,5 +380,56 @@ describe("na tela", () => {
     expect(shortcut().hidden).toBe(false);
     go("caderno");
     expect(document.activeElement!.id).toBe("caderno");
+  });
+});
+
+describe("o que já foi marcado sem terminar parte", () => {
+  const de = (id: string) => app.dados(app.docs.find((d: Doc) => d.id === id));
+  const status = (id: string) => frontmatter(win.CADERNO.notaDoGuia(de(id)) as string).status;
+  const roadmap = () => app.docs.find((d: Doc) => d.kind === "Roadmap") as Doc & { parts: { id: string }[] };
+  const marca = (key: string) => app.change((read: { items: Record<string, number> }) => app.mark(read.items, key, true));
+  const jornada = (i: number, note: object) =>
+    localStorage.setItem("clube.jornada.v1", JSON.stringify({ current: 0, notes: Object.assign([{}, {}, {}, {}], { [i]: note }) }));
+
+  beforeEach(() => {
+    progresso("nada");
+    app.change((read: { items: object }) => void (read.items = {}));
+  });
+
+  it.each([
+    ["tarefa marcada", (doc: string, part: string) => `${doc}/${part}/uma-tarefa`],
+    ["projeto escolhido", (doc: string, part: string) => `escolha/${doc}/${part}/um-projeto`],
+  ])("põe o roadmap em estudando com %s, sem contar parte", (_, key) => {
+    const doc = roadmap();
+    expect(status(doc.id)).toBe("não comecei");
+    marca(key(doc.id, doc.parts[0].id));
+    expect(status(doc.id)).toBe("estudando");
+    expect(de(doc.id).done).toBe(0);
+  });
+
+  it.each([
+    ["um exercício marcado", { checks: [false, true], draft: "" }],
+    ["um rascunho escrito", { checks: [false, false], draft: "Quero trabalhar com dados" }],
+  ])("põe a Etapa em estudando com %s na Jornada", (_, note) => {
+    for (const [i, stage] of app.docs.slice(0, 4).entries()) {
+      localStorage.removeItem("clube.jornada.v1");
+      expect(status(stage.id)).toBe("não comecei");
+      jornada(i, note);
+      expect(status(stage.id)).toBe("estudando");
+      expect(app.docs.slice(0, 4).filter((d: Doc) => status(d.id) === "estudando")).toHaveLength(1);
+      expect(de(stage.id).done).toBe(0);
+    }
+  });
+
+  it("não conta rascunho em branco", () => {
+    jornada(0, { checks: [false, false], draft: "   \n" });
+    expect(status(app.docs[0].id)).toBe("não comecei");
+  });
+
+  it("aparece na tabela e na nota geral", () => {
+    jornada(1, { checks: [true, false] });
+    const all = app.docs.map(app.dados);
+    expect(parseCsv(win.CADERNO.tabela(all))[2].slice(2, 4)).toEqual(["estudando", "0"]);
+    expect(win.CADERNO.notaGeral(all)).toContain(`## Em andamento\n\n- [ ] [${app.docs[1].title}]`);
   });
 });
