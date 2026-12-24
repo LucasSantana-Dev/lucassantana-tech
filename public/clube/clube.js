@@ -549,12 +549,12 @@ const trainers={
     }));
     const say=feedback(box);
   },
-  // data-aceita é uma expressão regular. <pre data-resposta>, <pre data-saida> ($texto = o que foi capturado) e <p data-dica>.
+  // data-codigo troca o terminal por uma linha de código. data-aceita é uma expressão regular. <pre data-resposta>, <pre data-saida> ($texto = o que foi capturado) e <p data-dica>.
   digite(box){
     const part=name=>{const node=box.querySelector('[data-'+name+']');node.remove();return node.textContent.trim();};
     const answer=part('resposta'), output=part('saida'), tip=part('dica');
-    const accepted=new RegExp(box.dataset.aceita);
-    const form=element('form','terminal'), label=element('label','','Terminal de treino: nada roda de verdade'), input=element('input');
+    const accepted=new RegExp(box.dataset.aceita), code='codigo' in box.dataset;
+    const form=element('form','terminal'), label=element('label','',(code?'Editor':'Terminal')+' de treino: nada roda de verdade'), input=element('input');
     input.id='treino-'+(++fields);
     label.htmlFor=input.id;
     input.autocomplete='off';
@@ -563,7 +563,7 @@ const trainers={
     input.setAttribute('autocorrect','off');
     const screen=element('pre');
     screen.hidden=true;
-    const line=element('div','linha'), sign=element('span','','$');
+    const line=element('div','linha'), sign=element('span','',code?'>':'$');
     sign.setAttribute('aria-hidden','true');
     const run=element('button','roda','Enter');
     line.append(sign,input,run);
@@ -577,7 +577,7 @@ const trainers={
       event.preventDefault();
       // Teclado de celular troca aspas retas por curvas.
       const typed=input.value.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim().replace(/^\$\s*/,'');
-      if(!typed) return say('','Digita o comando antes.');
+      if(!typed) return say('',code?'Digita a linha antes.':'Digita o comando antes.');
       const match=typed.match(accepted);
       screen.hidden=!match;
       if(match){
