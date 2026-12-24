@@ -440,7 +440,7 @@ function mission(body){
   const resources=take('Recursos'), reading=take('Leituras sugeridas'), ai=take('Prática com IA'), check=take('Como conferir o progresso');
   lead[0]?.classList.add('objetivo');
   const where=[...(resources?.nodes||[]),...(reading?[reading.head,...reading.nodes]:[])];
-  if(projects) projects.head.textContent=projects.nodes[0]?.children.length>1?'Escolhe um projeto':'Seu projeto';
+  if(projects) projects.head.textContent=projects.nodes[0]?.children.length>1?'Escolhe por onde começar':'Seu projeto';
   body.replaceChildren(
     ...lead,
     ...boxed(delivery,'entrega','No fim você tem:'),
