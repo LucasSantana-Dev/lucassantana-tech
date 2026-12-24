@@ -27,12 +27,14 @@
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&amp;family=Yusei+Magic&amp;family=Zen+Maru+Gothic:wght@500;700;900&amp;display=swap">
+<script>(function(){var t;try{t=localStorage.getItem('clube.tema.v1')}catch(e){}if(t!=='claro'&&t!=='escuro')t=matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro';document.documentElement.dataset.tema=t})()</script>
 <link rel="stylesheet" href="./clube.css">
 </head><body>
 <a class="skip" href="#principal">Pular pro conteúdo</a>
 <header class="topo">
 <a href="#inicio" class="logo"><img src="./logo.webp" width="510" height="320" alt="Clube do Código"></a>
 <nav aria-label="Principal"><a href="#jornada">Jornada</a><a href="#biblioteca">Biblioteca</a><a href="#ferramentas">Ferramentas</a></nav>
+<button type="button" class="tema" hidden></button>
 </header>
 <main id="principal" tabindex="-1">
 <div id="home">
@@ -53,6 +55,7 @@
 <h2 id="andamento-title"></h2>
 <p></p>
 <div></div>
+<a class="link" href="#caderno" hidden>Levar pro Notion ou Obsidian</a>
 </section>
 <section id="jornada" tabindex="-1">
 <div class="abre"><h2>Sua jornada</h2>
@@ -88,6 +91,21 @@
 <div id="cards"></div>
 <button class="btn" id="more" aria-controls="cards" hidden>Mostrar mais</button></div>
 </section>
+<section id="caderno" tabindex="-1" aria-labelledby="caderno-title" hidden>
+<h2 id="caderno-title">Leva pro seu caderno</h2>
+<p>Gosta de anotar o que estuda? Leva a lista dos materiais, com as partes que você já terminou, pro Notion ou pro Obsidian. Se ainda não terminou nenhuma, ela serve de plano de estudo. O arquivo é montado no seu aparelho e o site não manda ele pra lugar nenhum.</p>
+<div class="row"><button type="button" class="btn" data-caderno="csv">Baixar tabela pro Notion</button>
+<button type="button" class="btn" data-caderno="obsidian">Abrir no Obsidian</button>
+<button type="button" class="link" data-caderno="md">Baixar nota (.md)</button></div>
+<p class="feedback" role="status"></p>
+<details><summary>Como colocar a tabela no Notion</summary>
+<p>No computador ou na versão web (no celular a importação não funciona), abre as configurações do Notion (Settings), entra em importação (Import), escolhe CSV e aponta o arquivo que você baixou. Ele vira um banco de dados.</p>
+<p>A tabela é um retrato de hoje e não se atualiza sozinha. Num banco que já existe, aberto em página inteira, o menu ••• tem a opção Merge with CSV. Ela acrescenta as linhas do arquivo, então importar de novo repete os materiais.</p></details>
+<details><summary>Como usar no Obsidian</summary>
+<p>Precisa do Obsidian 1.7.2 ou mais novo. O botão copia a nota, no lugar do que estava na área de transferência, e pede pro Obsidian criar uma nota nova com ela. O que você já escreveu fica como está. Se nada abrir, baixa a nota e coloca o arquivo na pasta do seu cofre.</p></details>
+<details><summary>Como usar a nota (.md) no Notion</summary>
+<p>Nas configurações (Settings), entra em importação (Import), escolhe Text &amp; Markdown e aponta o arquivo.</p></details>
+</section>
 <section id="ferramentas" tabindex="-1">
 <h2>De olho numa vaga?</h2>
 <div class="row"><a class="btn" href="https://posicionamento-lucassantana.pages.dev/linkedin">Revisar meu LinkedIn</a>
@@ -98,7 +116,9 @@
 <noscript>Ativa o JavaScript do navegador pra abrir a jornada e a biblioteca.</noscript>
 </main>
 <footer><strong>Clube do Código</strong> <a href="#inicio">Voltar ao início ↑</a></footer>
+<script src="./tema.js"></script>
 <script src="./materiais.js"></script>
+<script src="./caderno.js"></script>
 <script src="./clube.js"></script>
 </body>
 </html>

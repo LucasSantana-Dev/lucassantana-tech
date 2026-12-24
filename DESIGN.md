@@ -61,3 +61,7 @@ Tem identidade própria (lousa); o resto deste arquivo é do portfólio e não v
 - Altura mínima no cabeçalho: 96 px. Abaixo disso o nome não se lê.
 - Favicon: só a cabeça do Lucky (`favicon.png`). Compartilhamento: `clube-capa.jpg`, 1200x630.
 - Descartado: símbolo geométrico ao lado do nome em fonte comum. Serve pra qualquer app e não diz nada sobre a turma.
+- Modo escuro: a mesma lousa de luz apagada. Cada seção guarda o seu matiz em tom fundo e chapado; nada de cinza genérico, gradiente ou brilho.
+- As cores vivas viram acento no escuro: tiras do título, botões, etapa ativa, marcado e etiqueta "Treino".
+- CSS usa token de papel (`--superficie`, `--texto`, `--jornada`...), não a cor direta. O escuro sobrescreve uma vez em `:root[data-tema=escuro]`, só em tela.
+- Segue o sistema até a pessoa escolher no botão do cabeçalho; a escolha fica em `clube.tema.v1`. Sem JavaScript, a página fica clara.
