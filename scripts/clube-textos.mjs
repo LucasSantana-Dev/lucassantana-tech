@@ -23,6 +23,34 @@ const all = (html, pattern) => [...html.matchAll(pattern)].map(m => m[1]);
 const unescape = value => value.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const tags = new Set('h2 h3 p ul ol li strong em b code pre blockquote br a table thead tbody tr th td div span hr details summary'.split(' '));
 
+// As partes que o site cria, com as regras de split() em clube.js: uma por h2, e a curta sem etapa entra na anterior.
+const slug = html => unescape(html.replace(/<[^>]+>/g, '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '');
+const stepLabel = /<p><strong>Etapa \d[^<]*<\/strong><\/p>\s*$/;
+function partsOf({ kind, html }) {
+  const [intro, ...chunks] = html.split(/(?=<h2)/), ids = new Set();
+  if (kind === 'Curso' || kind === 'Trilha' || chunks.length < 2) return ids;
+  let previous = intro;
+  for (const chunk of chunks) {
+    const step = stepLabel.test(previous);
+    previous = chunk;
+    if (ids.size && !step && count(chunk.replace(stepLabel, '')) < 40) continue;
+    let id = slug(chunk.match(/^<h2[^>]*>(.*?)<\/h2>/s)[1]);
+    while (ids.has(id)) id += '-2';
+    ids.add(id);
+  }
+  return ids;
+}
+
+// Olha todos os textos, não só os editados: trocar o título de uma parte quebra os links que vêm dos outros.
+function brokenLinks() {
+  const parts = new Map(docs.map(d => [d.id, partsOf(d)]));
+  return docs.flatMap(doc => [...new Set(all(doc.html, /href="#([^"]+)"/g))].filter(link => {
+    const [id, part] = link.split('/');
+    return !parts.has(id) || (part !== undefined && !parts.get(id).has(part));
+  }).map(link => `${doc.id}: link interno quebrado: #${link}`));
+}
+
 // Fonte oficial de lei e imposto, o CVV e o instalador do Java podem entrar mesmo sem estar no texto antigo.
 const official = /^https:\/\/(?:(?:[\w-]+\.)*(?:gov|jus)\.br|(?:www\.)?cvv\.org\.br|adoptium\.net)(?:\/|$)/;
 
@@ -38,10 +66,8 @@ function check(before, after, lookup) {
   if (stack.length) errors.push('tag aberta: ' + stack.join(', '));
   if (/[\u2013\u2014]/.test(after)) errors.push('tem travessão');
 
-  const known = new Set(docs.map(d => d.id));
   const linksBefore = new Set(all(before, /href="([^"]+)"/g)), links = new Set(all(after, /href="([^"]+)"/g));
   for (const link of links) {
-    if (link.startsWith('#') && !known.has(link.slice(1).split('/')[0])) errors.push('link interno quebrado: ' + link);
     if (!link.startsWith('#') && !linksBefore.has(link) && !official.test(link)) errors.push('link de fora que não existia: ' + link);
   }
   for (const link of linksBefore) if (!links.has(link)) notes.push('link que saiu: ' + link);
@@ -116,6 +142,10 @@ if (command === 'tirar') {
     for (const line of notes) console.log('     nota: ' + line);
     failed ||= errors.length > 0;
     doc.html = after;
+  }
+  for (const line of brokenLinks()) {
+    console.log('ERRO ' + line);
+    failed = true;
   }
   if (failed) process.exitCode = 1;
   else if (command === 'aplicar') writeFileSync(target, serialize(docs));
