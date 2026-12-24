@@ -47,7 +47,8 @@ function baixar(name,text,type){
   link.click();
   link.remove();
   const url=link.href;
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  // O Safari do iPhone pode esperar a pessoa confirmar o download.
+  setTimeout(()=>URL.revokeObjectURL(url),40000);
 }
 async function agir(action,data,say){
   const all=Array.isArray(data);

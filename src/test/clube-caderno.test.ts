@@ -304,7 +304,20 @@ describe("na tela", () => {
     expect(downloads.map((d) => d.name)).toEqual(["clube-do-codigo.csv", "Meu caderno do Clube do Código.md"]);
     expect(parseCsv(await read(downloads[0].blob))).toHaveLength(100);
     expect(await read(downloads[1].blob)).toContain("# Meu caderno do Clube do Código");
-    await vi.waitFor(() => expect(revoke).toHaveBeenCalledWith("blob:teste"), { timeout: 3000 });
+  });
+
+  it("só revoga o arquivo depois de 40 segundos, porque o iPhone pede confirmação", () => {
+    vi.useFakeTimers();
+    try {
+      revoke.mockClear();
+      document.querySelector<HTMLButtonElement>("#caderno [data-caderno=md]")!.click();
+      vi.advanceTimersByTime(39_999);
+      expect(revoke).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(revoke).toHaveBeenCalledWith("blob:teste");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("lê o progresso na hora do clique, inclusive o marcado em outra aba", async () => {
