@@ -74,6 +74,7 @@ async function agir(action,data,say){
 // get() é chamado no clique, pra pegar o progresso daquele momento.
 function ligar(box,get){
   const note=box.querySelector('[role=status]');
+  box.hidden=false; // vem escondido no HTML: sem JavaScript os botões não fariam nada
   box.onclick=event=>{
     const action=event.target.closest('[data-caderno]')?.dataset.caderno;
     if(!action) return;

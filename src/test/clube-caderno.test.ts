@@ -320,6 +320,12 @@ describe("na tela", () => {
     }
   });
 
+  it("a seção vem escondida no HTML e só aparece quando os botões funcionam", () => {
+    const html = new DOMParser().parseFromString(source("index.html"), "text/html");
+    expect(html.querySelector<HTMLElement>("#caderno")!.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>("#caderno")!.hidden).toBe(false);
+  });
+
   it("lê o progresso na hora do clique, inclusive o marcado em outra aba", async () => {
     const doc = app.docs[0];
     localStorage.setItem("clube.partes.v1", JSON.stringify({ done: { [`${doc.id}/${doc.parts[0].id}`]: 1 } }));
