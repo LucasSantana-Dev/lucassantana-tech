@@ -2,8 +2,9 @@
 //   node scripts/clube-textos.mjs tirar <pasta> <começo-do-id>...   grava antes/ e depois/ em <pasta>
 //   node scripts/clube-textos.mjs conferir <pasta>                  compara depois/ com antes/
 //   node scripts/clube-textos.mjs aplicar <pasta>                   confere e grava no materiais.js
+// Pasta com nome começando em "consulta" (glossário, listas) não exige ação em cada parte.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import vm from 'node:vm';
 
 const target = new URL('../public/clube/materiais.js', import.meta.url);
@@ -22,7 +23,10 @@ const all = (html, pattern) => [...html.matchAll(pattern)].map(m => m[1]);
 const unescape = value => value.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const tags = new Set('h2 h3 p ul ol li strong em b code pre blockquote br a table thead tbody tr th td div span hr details summary'.split(' '));
 
-function check(before, after) {
+// Fonte oficial de lei e imposto, o CVV e o instalador do Java podem entrar mesmo sem estar no texto antigo.
+const official = /^https:\/\/(?:(?:[\w-]+\.)*(?:gov|jus)\.br|(?:www\.)?cvv\.org\.br|adoptium\.net)(?:\/|$)/;
+
+function check(before, after, lookup) {
   const errors = [], notes = [], stack = [];
   for (const [, close, tag, attrs] of after.matchAll(/<(\/?)([a-z0-9]+)((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi)) {
     if (!tags.has(tag)) errors.push('tag não aceita: ' + tag);
@@ -38,7 +42,7 @@ function check(before, after) {
   const linksBefore = new Set(all(before, /href="([^"]+)"/g)), links = new Set(all(after, /href="([^"]+)"/g));
   for (const link of links) {
     if (link.startsWith('#') && !known.has(link.slice(1).split('/')[0])) errors.push('link interno quebrado: ' + link);
-    if (!link.startsWith('#') && !linksBefore.has(link)) errors.push('link de fora que não existia: ' + link);
+    if (!link.startsWith('#') && !linksBefore.has(link) && !official.test(link)) errors.push('link de fora que não existia: ' + link);
   }
   for (const link of linksBefore) if (!links.has(link)) notes.push('link que saiu: ' + link);
 
@@ -53,6 +57,7 @@ function check(before, after) {
     const name = '"' + now[i] + '"', body = part.replace(/^<h2.*?<\/h2>/s, '');
     if (i && count(part) < 40) errors.push('parte com menos de 40 palavras, o site junta com a anterior: ' + name);
     const at = shown(body).search(/<div class="treino"|<blockquote/);
+    if (lookup) return;
     if (at < 0) errors.push('parte sem nada pra fazer: ' + name);
     else if (count(shown(body).slice(0, at)) > 70) errors.push('mais de 70 palavras antes da ação: ' + name);
     if (count(shown(body)) > 170) errors.push('parte com ' + count(shown(body)) + ' palavras à mostra: ' + name);
@@ -99,7 +104,7 @@ if (command === 'tirar') {
   for (const file of readdirSync(join(folder, 'depois')).filter(f => f.endsWith('.html')).sort()) {
     const doc = docs.find(d => d.id === file.slice(0, -5));
     const after = readFileSync(join(folder, 'depois', file), 'utf8').trim();
-    const { errors, notes, summary } = check(readFileSync(join(folder, 'antes', file), 'utf8'), after);
+    const { errors, notes, summary } = check(readFileSync(join(folder, 'antes', file), 'utf8'), after, basename(folder).startsWith('consulta'));
     console.log(`${errors.length ? 'ERRO' : 'ok  '} ${doc.id}: ${summary}`);
     for (const line of errors) console.log('     erro: ' + line);
     for (const line of notes) console.log('     nota: ' + line);
