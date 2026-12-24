@@ -203,6 +203,7 @@ nav.passo{margin:12px 0 28px}
 .body .dobra{margin:0;border-top:3px solid}
 .body .dobra:last-of-type{border-bottom:3px solid}
 .body .dobra+.dobra{border-top:0}
+.body .dobra+p{margin-top:24px}
 .body .dobra>summary{display:flex;align-items:center;gap:12px;width:auto;min-height:56px;list-style:none;text-decoration:none}
 .dobra>summary::-webkit-details-marker{display:none}
 .dobra>summary::before{content:"+";flex:none;display:grid;place-items:center;width:30px;height:30px;border:3px solid;font:900 1.2rem/1 var(--codigo)}
