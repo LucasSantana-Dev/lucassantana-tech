@@ -244,15 +244,17 @@ const linked = doc=>[...new Set(Array.from(doc.html.matchAll(/href="#([^"/]+)"/g
 const readKey='clube.partes.v1';
 let read={done:{},items:{},recent:[]};
 let readSaved=true;
+let unsaved=[]; // mudanças que ainda não foram gravadas
 const plainObject=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
 function loadRead(){
-  if(!readSaved) return;
   let raw;
-  try { raw=localStorage.getItem(readKey); } catch { readSaved=false; return; }
+  try { raw=localStorage.getItem(readKey); }
+  catch { readSaved=false; unsaved.forEach(edit=>edit(read)); return; }
   let saved={};
   try { saved=plainObject(JSON.parse(raw)); } catch { /* texto estragado: começa do zero */ }
   read={done:plainObject(saved.done),items:plainObject(saved.items),recent:Array.isArray(saved.recent)?saved.recent.filter(x=>typeof x==='string'):[]};
   if(raw===null) importRoadmaps();
+  unsaved.forEach(edit=>edit(read));
 }
 // Quem já marcava etapas nos roadmaps não perde nada. A chave antiga fica onde está.
 function importRoadmaps(){
@@ -260,14 +262,16 @@ function importRoadmaps(){
     let old=null;
     try { old=JSON.parse(localStorage.getItem('clube.roadmap.v1.'+doc.id)); } catch { /* sem progresso antigo */ }
     if(!Array.isArray(old)||!old.includes(true)) continue;
-    doc.parts.filter(p=>p.step).forEach((p,i)=>{if(old[i]===true) read.done[doc.id+'/'+p.id]=1;});
+    const steps=doc.parts.filter(p=>p.step), first=doc.parts.indexOf(steps[0]);
+    const all=steps.every((p,i)=>old[i]===true);
+    doc.parts.forEach((p,i)=>{if(p.step?old[steps.indexOf(p)]===true:all||i<first) read.done[doc.id+'/'+p.id]=1;});
     read.recent.push(doc.id);
   }
 }
 function change(edit){
+  unsaved.push(edit);
   loadRead(); // outra aba pode ter marcado algo
-  edit(read);
-  try { localStorage.setItem(readKey,JSON.stringify(read)); readSaved=true; }
+  try { localStorage.setItem(readKey,JSON.stringify(read)); readSaved=true; unsaved=[]; }
   catch { readSaved=false; }
 }
 const mark=(set,id,on)=>{if(on) set[id]=1; else delete set[id];};
@@ -385,7 +389,11 @@ function interactive(body,doc,part){
       const box=document.createElement('input');
       box.type='checkbox';
       box.checked=read.items[id]===1;
-      box.onchange=()=>change(r=>mark(r.items,id,box.checked));
+      box.onchange=()=>{
+        const on=box.checked;
+        change(r=>mark(r.items,id,on));
+        $('.road-meter').replaceWith(meter(doc,'Progresso neste guia'));
+      };
       const text=document.createElement('span');
       text.append(...item.childNodes);
       // Com link dentro, o texto não pode ser rótulo: o toque abriria o link.
@@ -466,6 +474,11 @@ function cover(doc){
       next?goTo(doc.id+'/'+next.id,(progressOf(doc).done?'Continuar na parte ':'Começar pela parte ')+(doc.parts.indexOf(next)+1))
         :stage?goTo('jornada','Fazer o exercício'):goTo(doc.id+'/'+doc.parts[0].id,'Reler desde o começo'),
       list);
+    if(stage&&next){
+      const exercise=goTo('jornada','Ir direto pro exercício');
+      exercise.className='link';
+      list.before(exercise);
+    }
   }else if(doc.kind==='Trilha'){
     body.before(meter(doc,'Progresso na trilha'));
     for(const link of body.querySelectorAll('ol a[href^="#"]')){
@@ -480,9 +493,15 @@ function cover(doc){
   }else{
     const label=document.createElement('label');
     label.className='mark';
-    label.innerHTML='<input type="checkbox"> Terminei este curso';
+    label.innerHTML='<input type="checkbox"><span></span>';
+    const caption=()=>{label.lastChild.textContent='Terminei este curso'+(readSaved?'':' (só nesta aba)');};
+    caption();
     label.firstChild.checked=isDone(doc);
-    label.firstChild.onchange=e=>change(r=>mark(r.done,doc.id+'/',e.target.checked));
+    label.firstChild.onchange=e=>{
+      const on=e.target.checked;
+      change(r=>mark(r.done,doc.id+'/',on));
+      caption();
+    };
     track.append(label);
   }
   invitation($('#reader-invite'),doc,'reader');
@@ -507,6 +526,8 @@ function page(doc,part){
   $('article .over').before(meter(doc,'Progresso neste guia'));
   $('article .body').innerHTML=part.html;
   interactive($('article .body'),doc,part);
+  // Sem h2 na parte, o h3 vem logo depois do h1: o leitor de tela anuncia como nível 2.
+  if(!$('article .body h2')) for(const h of $('article .body').querySelectorAll('h3')) h.setAttribute('aria-level','2');
   const button=$('.passo .btn');
   button.textContent=last?(ok?'Voltar pro guia':'Terminei esta parte'):(ok?'Ir':'Terminei, ir')+' pra parte '+(i+2);
   button.onclick=()=>{
