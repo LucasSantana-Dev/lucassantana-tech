@@ -378,8 +378,224 @@ function jump(el){
 }
 
 // Listas do roadmap que são pra fazer, não só pra ler.
-const todo=/^(O que estudar|Projetos|Confira o que você construiu)$/;
+const todo=/^(O que estudar|Confira o que você construiu)$/;
+function element(tag,className,text){
+  const node=document.createElement(tag);
+  if(className) node.className=className;
+  if(text) node.textContent=text;
+  return node;
+}
+// Linha marcável. Com link dentro, o texto não pode ser rótulo: o toque abriria o link.
+function choice(item,box){
+  const text=document.createElement('span');
+  text.append(...item.childNodes);
+  const row=document.createElement(text.querySelector('a')?'div':'label');
+  if(row.tagName==='DIV') box.setAttribute('aria-label',text.textContent);
+  row.append(box,text);
+  item.append(row);
+}
+// Escolhe um projeto só. A escolha fica em items com o prefixo "escolha/"; os vistos antigos continuam guardados.
+function pickProject(list,doc,part){
+  const prefix=['escolha',doc.id,part.id,''].join('/');
+  const items=[...list.children].map(item=>({item,id:slug(item.textContent)}));
+  const ticked=id=>read.items[[doc.id,part.id,id].join('/')]===1;
+  const saved=items.find(x=>read.items[prefix+x.id]===1)||items.find(x=>ticked(x.id));
+  list.className='projetos';
+  for(const {item,id} of items){
+    const box=document.createElement('input');
+    box.type='radio';
+    box.name='projeto';
+    box.checked=saved?.id===id;
+    box.onchange=()=>change(r=>{
+      for(const other of items) mark(r.items,prefix+other.id,other.id===id);
+    });
+    const old=ticked(id);
+    choice(item,box);
+    if(old) item.firstChild.lastChild.append(element('small','','✓ você já tinha marcado'));
+  }
+}
+function fold(title,nodes){
+  const box=element('details','dobra');
+  box.append(element('summary','',title),...nodes);
+  return box;
+}
+// Etapa do roadmap vira missão: a mesma informação, na ordem em que se usa.
+function mission(body){
+  const lead=[], blocks=new Map();
+  let nodes=lead;
+  for(const node of [...body.children]){
+    if(node.tagName==='H3') blocks.set(node.textContent.trim(),{head:node,nodes:nodes=[]});
+    else nodes.push(node);
+  }
+  if(!blocks.has('O que estudar')) return;
+  const take=name=>{const block=blocks.get(name);blocks.delete(name);return block;};
+  const boxed=(block,className,title)=>{
+    if(!block) return [];
+    const box=element('div',className);
+    block.head.textContent=title;
+    box.append(block.head,...block.nodes);
+    return [box];
+  };
+  const delivery=take('Entrega'), projects=take('Projetos'), study=take('O que estudar');
+  const resources=take('Recursos'), reading=take('Leituras sugeridas'), ai=take('Prática com IA'), check=take('Como conferir o progresso');
+  lead[0]?.classList.add('objetivo');
+  const where=[...(resources?.nodes||[]),...(reading?[reading.head,...reading.nodes]:[])];
+  if(projects) projects.head.textContent=projects.nodes[0]?.children.length>1?'Escolhe por onde começar':'Seu projeto';
+  body.replaceChildren(
+    ...lead,
+    ...boxed(delivery,'entrega','No fim você tem:'),
+    ...(projects?[projects.head,...projects.nodes]:[]),
+    study.head,...study.nodes,
+    ...[...blocks.values()].flatMap(block=>[block.head,...block.nodes]),
+    ...(where.length?[fold('Onde estudar',where)]:[]),
+    ...(ai?[fold('Travou? Pede ajuda pra IA',ai.nodes)]:[]),
+    ...boxed(check,'passa','Passa de etapa quando')
+  );
+}
+// "1 · Tutor", "2 · Par"… viram níveis que abrem um de cada vez.
+function levels(body){
+  const heads=[...body.querySelectorAll(':scope > h3')].filter(h=>/^\d+ · /.test(h.textContent));
+  heads.forEach((head,i)=>{
+    const rest=[];
+    for(let node=head.nextElementSibling;node&&node.tagName!=='H3';node=node.nextElementSibling) rest.push(node);
+    const box=element('details','dobra'), summary=element('summary'), when=rest.shift();
+    box.name='nivel';
+    box.open=i===0;
+    head.before(box);
+    summary.append(element('strong','',head.textContent));
+    if(when) summary.append(' ',element('small','',when.textContent));
+    head.remove();
+    when?.remove();
+    box.append(summary,...rest);
+  });
+}
+
+// Exercícios declarados no conteúdo com data-treino. Sem este código o texto continua legível.
+let fields=0;
+function feedback(box){
+  const note=element('div','retorno');
+  note.setAttribute('role','status');
+  box.append(note);
+  return (state,...content)=>{
+    note.dataset.estado=state;
+    note.replaceChildren(...content);
+  };
+}
+function action(text,run,className='btn'){
+  const button=element('button',className,text);
+  button.type='button';
+  button.onclick=run;
+  return button;
+}
+const trainers={
+  // <ul><li [data-certa]>opção <span data-porque>motivo</span></li></ul>
+  escolha(box){
+    const list=box.querySelector('ul'), options=[];
+    for(const item of list.children){
+      const why=item.querySelector('[data-porque]');
+      why.remove();
+      const button=action('',()=>{
+        for(const other of options){
+          other.setAttribute('aria-pressed',other===button);
+          delete other.dataset.estado;
+        }
+        button.dataset.estado=item.hasAttribute('data-certa')?'certo':'errado';
+        say(button.dataset.estado,...why.cloneNode(true).childNodes);
+      },'opcao');
+      button.append(...item.childNodes);
+      button.setAttribute('aria-pressed','false');
+      item.append(button);
+      options.push(button);
+    }
+    const say=feedback(box);
+  },
+  // <ol> escrita na ordem certa, mais <p data-porque>
+  ordem(box){
+    const list=box.querySelector('ol'), why=box.querySelector('[data-porque]');
+    why.remove();
+    const right=[...list.children];
+    const mixed=[...right];
+    while(mixed.length>1&&mixed.every((item,i)=>item===right[i])) mixed.sort(()=>Math.random()-.5);
+    for(const item of right){
+      const text=element('span');
+      text.append(...item.childNodes);
+      const move=(step,button)=>{
+        const items=[...list.children], from=items.indexOf(item), to=from+step;
+        if(to<0||to>=items.length) return;
+        // Move o vizinho, não o item: o foco continua no botão.
+        if(step<0) item.after(items[to]); else item.before(items[to]);
+        limits();
+        say('',text.firstChild.textContent+' agora é o '+(to+1)+'º.');
+      };
+      const arrows=element('span','setas');
+      for(const [step,sign,label] of [[-1,'↑','Subir'],[1,'↓','Descer']]){
+        const button=action(sign,()=>move(step,button),'seta');
+        button.setAttribute('aria-label',label+': '+text.textContent);
+        arrows.append(button);
+      }
+      item.append(text,arrows);
+    }
+    list.append(...mixed);
+    const limits=()=>[...list.children].forEach((item,i,all)=>{
+      const [up,down]=item.querySelectorAll('.seta');
+      up.setAttribute('aria-disabled',i===0);
+      down.setAttribute('aria-disabled',i===all.length-1);
+    });
+    limits();
+    box.append(action('Conferir',()=>{
+      const wrong=[...list.children].findIndex((item,i)=>item!==right[i]);
+      if(wrong<0) say('certo','✓ Isso. ',...why.cloneNode(true).childNodes);
+      else say('errado','✗ Ainda não. O '+(wrong+1)+'º passo tá fora do lugar.');
+    }));
+    const say=feedback(box);
+  },
+  // data-codigo troca o terminal por uma linha de código. data-aceita é uma expressão regular. <pre data-resposta>, <pre data-saida> ($texto = o que foi capturado) e <p data-dica>.
+  digite(box){
+    const part=name=>{const node=box.querySelector('[data-'+name+']');node.remove();return node.textContent.trim();};
+    const answer=part('resposta'), output=part('saida'), tip=part('dica');
+    const accepted=new RegExp(box.dataset.aceita), code='codigo' in box.dataset;
+    const form=element('form','terminal'), label=element('label','',(code?'Editor':'Terminal')+' de treino: nada roda de verdade'), input=element('input');
+    input.id='treino-'+(++fields);
+    label.htmlFor=input.id;
+    input.autocomplete='off';
+    input.spellcheck=false;
+    input.setAttribute('autocapitalize','off');
+    input.setAttribute('autocorrect','off');
+    const screen=element('pre');
+    screen.hidden=true;
+    const line=element('div','linha'), sign=element('span','',code?'>':'$');
+    sign.setAttribute('aria-hidden','true');
+    const run=element('button','roda','Enter');
+    line.append(sign,input,run);
+    form.append(label,line,screen);
+    box.append(form);
+    const reveal=action('Ver resposta',()=>say('','Uma resposta que vale: ',element('code','',answer)),'link');
+    reveal.hidden=true;
+    const say=feedback(box);
+    box.append(reveal);
+    form.onsubmit=event=>{
+      event.preventDefault();
+      // Teclado de celular troca aspas retas por curvas.
+      const typed=input.value.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim().replace(/^\$\s*/,'');
+      screen.hidden=true;
+      if(!typed) return say('',code?'Digita a linha antes.':'Digita o comando antes.');
+      const match=typed.match(accepted);
+      screen.hidden=!match;
+      if(match){
+        const captured=match.slice(1).find(Boolean)||'';
+        screen.textContent=output.replace('$texto',()=>captured);
+        // A saída já está na tela; o texto escondido serve pro leitor de tela.
+        say('certo','✓ Isso.',element('span','so-leitor',' Saída de exemplo: '+screen.textContent));
+      }else{
+        reveal.hidden=false;
+        say('errado','✗ Ainda não. '+tip);
+      }
+    };
+  }
+};
+
 function interactive(body,doc,part){
+  for(const box of body.querySelectorAll('[data-treino]')) trainers[box.dataset.treino]?.(box);
   if(part&&doc.kind==='Roadmap') for(const heading of body.querySelectorAll('h3')){
     const list=heading.nextElementSibling;
     if(!todo.test(heading.textContent.trim())||list?.tagName!=='UL') continue;
@@ -394,14 +610,16 @@ function interactive(body,doc,part){
         change(r=>mark(r.items,id,on));
         $('.road-meter').replaceWith(meter(doc,'Progresso neste guia'));
       };
-      const text=document.createElement('span');
-      text.append(...item.childNodes);
-      // Com link dentro, o texto não pode ser rótulo: o toque abriria o link.
-      const row=document.createElement(text.querySelector('a')?'div':'label');
-      if(row.tagName==='DIV') box.setAttribute('aria-label',text.textContent);
-      row.append(box,text);
-      item.append(row);
+      choice(item,box);
     }
+  }
+  if(part&&doc.kind==='Roadmap'){
+    for(const heading of body.querySelectorAll('h3')){
+      const list=heading.nextElementSibling;
+      if(heading.textContent.trim()==='Projetos'&&list?.tagName==='UL') pickProject(list,doc,part);
+    }
+    mission(body);
+    levels(body);
   }
   // Citação com um parágrafo só, sem rótulo (DICA, NOTA), é pedido pronto pra colar na IA.
   for(const quote of body.querySelectorAll('blockquote')){
