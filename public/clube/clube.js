@@ -378,7 +378,98 @@ function jump(el){
 }
 
 // Listas do roadmap que são pra fazer, não só pra ler.
-const todo=/^(O que estudar|Projetos|Confira o que você construiu)$/;
+const todo=/^(O que estudar|Confira o que você construiu)$/;
+function element(tag,className,text){
+  const node=document.createElement(tag);
+  if(className) node.className=className;
+  if(text) node.textContent=text;
+  return node;
+}
+// Linha marcável. Com link dentro, o texto não pode ser rótulo: o toque abriria o link.
+function choice(item,box){
+  const text=document.createElement('span');
+  text.append(...item.childNodes);
+  const row=document.createElement(text.querySelector('a')?'div':'label');
+  if(row.tagName==='DIV') box.setAttribute('aria-label',text.textContent);
+  row.append(box,text);
+  item.append(row);
+}
+// Escolhe um projeto só. A escolha fica em items com o prefixo "escolha/"; os vistos antigos continuam guardados.
+function pickProject(list,doc,part){
+  const prefix=['escolha',doc.id,part.id,''].join('/');
+  const items=[...list.children].map(item=>({item,id:slug(item.textContent)}));
+  const ticked=id=>read.items[[doc.id,part.id,id].join('/')]===1;
+  const saved=items.find(x=>read.items[prefix+x.id]===1)||items.find(x=>ticked(x.id));
+  list.className='projetos';
+  for(const {item,id} of items){
+    const box=document.createElement('input');
+    box.type='radio';
+    box.name='projeto';
+    box.checked=saved?.id===id;
+    box.onchange=()=>change(r=>{
+      for(const other of items) mark(r.items,prefix+other.id,other.id===id);
+    });
+    const old=ticked(id);
+    choice(item,box);
+    if(old) item.firstChild.lastChild.append(element('small','','✓ você já tinha marcado'));
+  }
+}
+function fold(title,nodes){
+  const box=element('details','dobra');
+  box.append(element('summary','',title),...nodes);
+  return box;
+}
+// Etapa do roadmap vira missão: a mesma informação, na ordem em que se usa.
+function mission(body){
+  const lead=[], blocks=new Map();
+  let nodes=lead;
+  for(const node of [...body.children]){
+    if(node.tagName==='H3') blocks.set(node.textContent.trim(),{head:node,nodes:nodes=[]});
+    else nodes.push(node);
+  }
+  if(!blocks.has('O que estudar')) return;
+  const take=name=>{const block=blocks.get(name);blocks.delete(name);return block;};
+  const boxed=(block,className,title)=>{
+    if(!block) return [];
+    const box=element('div',className);
+    block.head.textContent=title;
+    box.append(block.head,...block.nodes);
+    return [box];
+  };
+  const delivery=take('Entrega'), projects=take('Projetos'), study=take('O que estudar');
+  const resources=take('Recursos'), reading=take('Leituras sugeridas'), ai=take('Prática com IA'), check=take('Como conferir o progresso');
+  lead[0]?.classList.add('objetivo');
+  const where=[...(resources?.nodes||[]),...(reading?[reading.head,...reading.nodes]:[])];
+  if(projects) projects.head.textContent=projects.nodes[0]?.children.length>1?'Escolhe um projeto':'Seu projeto';
+  body.replaceChildren(
+    ...lead,
+    ...boxed(delivery,'entrega','No fim você tem:'),
+    ...(projects?[projects.head,...projects.nodes]:[]),
+    study.head,...study.nodes,
+    ...[...blocks.values()].flatMap(block=>[block.head,...block.nodes]),
+    ...(where.length?[fold('Onde estudar',where)]:[]),
+    ...(ai?[fold('Travou? Pede ajuda pra IA',ai.nodes)]:[]),
+    ...boxed(check,'passa','Passa de etapa quando')
+  );
+}
+// "1 · Tutor", "2 · Par"… viram níveis que abrem um de cada vez.
+function levels(body){
+  const heads=[...body.querySelectorAll(':scope > h3')].filter(h=>/^\d+ · /.test(h.textContent));
+  heads.forEach((head,i)=>{
+    const rest=[];
+    for(let node=head.nextElementSibling;node&&node.tagName!=='H3';node=node.nextElementSibling) rest.push(node);
+    const box=element('details','dobra'), summary=element('summary'), when=rest.shift();
+    box.name='nivel';
+    box.open=i===0;
+    head.before(box);
+    summary.append(element('strong','',head.textContent));
+    if(when) summary.append(' ',element('small','',when.textContent));
+    head.remove();
+    when?.remove();
+    box.append(summary,...rest);
+  });
+}
+
 function interactive(body,doc,part){
   if(part&&doc.kind==='Roadmap') for(const heading of body.querySelectorAll('h3')){
     const list=heading.nextElementSibling;
@@ -394,14 +485,16 @@ function interactive(body,doc,part){
         change(r=>mark(r.items,id,on));
         $('.road-meter').replaceWith(meter(doc,'Progresso neste guia'));
       };
-      const text=document.createElement('span');
-      text.append(...item.childNodes);
-      // Com link dentro, o texto não pode ser rótulo: o toque abriria o link.
-      const row=document.createElement(text.querySelector('a')?'div':'label');
-      if(row.tagName==='DIV') box.setAttribute('aria-label',text.textContent);
-      row.append(box,text);
-      item.append(row);
+      choice(item,box);
     }
+  }
+  if(part&&doc.kind==='Roadmap'){
+    for(const heading of body.querySelectorAll('h3')){
+      const list=heading.nextElementSibling;
+      if(heading.textContent.trim()==='Projetos'&&list?.tagName==='UL') pickProject(list,doc,part);
+    }
+    mission(body);
+    levels(body);
   }
   // Citação com um parágrafo só, sem rótulo (DICA, NOTA), é pedido pronto pra colar na IA.
   for(const quote of body.querySelectorAll('blockquote')){
