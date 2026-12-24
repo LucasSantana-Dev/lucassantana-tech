@@ -284,6 +284,12 @@ function progressOf(doc){
   return {done:doc.parts.filter(p=>isDone(doc,p)).length,total:doc.parts.length};
 }
 const complete=doc=>{const {done,total}=progressOf(doc);return total>0&&done===total;};
+// Progresso no formato que o caderno.js escreve.
+const linha=(doc,part)=>({title:(part||doc).title,url:doc.id+(part?'/'+part.id:''),step:part?.step,minutes:part?.minutes,done:isDone(doc,part)});
+function dados(doc){
+  const items=doc.kind==='Trilha'?linked(doc).map(d=>({title:d.title,url:d.id,done:complete(d)})):doc.parts.length?doc.parts.map(p=>linha(doc,p)):[linha(doc)];
+  return {title:doc.title,kind:doc.kind,url:doc.id,...progressOf(doc),items};
+}
 const count=(n,one,many)=>n+' '+(n===1?one:many);
 function progressText(doc){
   const {done,total}=progressOf(doc);
@@ -362,6 +368,7 @@ function ongoing(){
   $('#andamento h2').textContent=open.length?'Continua de onde parou':'Seu progresso';
   $('#andamento p').textContent=(total?'Você já terminou '+count(total,'parte','partes')+'.':'Quando terminar uma parte, ela conta aqui.')
     +(readSaved?' Seu progresso fica só neste navegador.':' Não deu pra salvar neste navegador, então vale só enquanto a aba estiver aberta.');
+  $('#andamento>a').hidden=!total;
   $('#andamento div').replaceChildren(...open.map(doc=>{
     const next=doc.parts.find(p=>!isDone(doc,p)), link=card(doc,next);
     link.lastChild.textContent=progressText(doc)+' · Próxima: '+next.title;
@@ -722,6 +729,7 @@ function cover(doc){
     };
     track.append(label);
   }
+  $('#track').after(CADERNO.bloco(()=>{loadRead();return dados(doc);}));
   invitation($('#reader-invite'),doc,'reader');
   const similar=docs.filter(d=>d.kind===doc.kind);
   const related=[...new Set([...linked(doc),...similar.slice(similar.indexOf(doc)+1),...similar,...docs])].filter(d=>d!==doc);
@@ -785,7 +793,7 @@ function route(){
   reader.hidden=!doc;
   if(!doc){
     document.title=homeTitle;
-    const section=['biblioteca','jornada','ferramentas','principal'].includes(id) ? $('#'+id) : $('#inicio');
+    const section=['biblioteca','jornada','caderno','ferramentas','principal'].includes(id) ? $('#'+id) : $('#inicio');
     // Na abertura sem âncora, o foco fica no topo pra o Tab passar pelo menu.
     if(id||opened) jump(match||id==='todas'?$('#biblioteca'):section);
     return;
@@ -797,6 +805,7 @@ function route(){
   if(part) page(doc,part); else cover(doc);
   jump(reader);
 }
+CADERNO.ligar($('#caderno'),()=>{loadRead();return docs.map(dados);});
 window.addEventListener('hashchange',route);
 route();
 opened=true;

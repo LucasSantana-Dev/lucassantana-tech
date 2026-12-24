@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { marked } from "marked";
 
 type Doc = { id: string; title: string; kind: string };
 type Win = Window & { CLUBE: Doc[]; CADERNO: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 const win = window as unknown as Win;
 const source = (file: string) => readFileSync(resolve(process.cwd(), "public/clube", file), "utf8");
-const load = (file: string) => new Function(source(file))();
+const load = (file: string, result = "") => new Function(source(file) + result)();
+let app: any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 // Leitor estrito do frontmatter: só aceita texto entre aspas, número e data, que são YAML válido.
 function frontmatter(note: string) {
@@ -26,6 +28,10 @@ beforeAll(() => {
   process.env.TZ = "America/Sao_Paulo";
   load("materiais.js");
   load("caderno.js");
+  document.body.innerHTML = source("index.html").match(/<body>([\s\S]*)<\/body>/)![1];
+  window.scrollTo = () => {};
+  Element.prototype.scrollIntoView = () => {};
+  app = load("clube.js", '\n;return {docs, change, mark, dados: typeof dados === "function" ? dados : null};');
 });
 
 describe("nomeDeArquivo", () => {
@@ -179,5 +185,187 @@ describe("tabela", () => {
       ['Um, "dois"\ntrês', "Roadmap", "estudando", "1", "2", `${BASE}git`],
       ["Só", "Roadmap", "não comecei", "0", "2", `${BASE}git`],
     ]);
+  });
+});
+
+// Marca "quantas" partes de cada material: nada, a primeira ou tudo.
+function progresso(quantas: "nada" | "uma" | "tudo") {
+  localStorage.clear();
+  app.change((read: { done: Record<string, number> }) => {
+    read.done = {};
+    if (quantas === "nada") return;
+    for (const doc of app.docs) {
+      const keys = doc.parts.length ? doc.parts.map((p: { id: string }) => p.id) : [""];
+      for (const id of quantas === "uma" ? keys.slice(0, 1) : keys) app.mark(read.done, `${doc.id}/${id}`, true);
+    }
+  });
+  return app.docs.map(app.dados);
+}
+
+function links(markdown: string) {
+  const box = document.createElement("div");
+  box.innerHTML = marked.parse(markdown.replace(/^---\n[\s\S]*?\n---\n/, "")) as string;
+  return {
+    boxes: [...box.querySelectorAll<HTMLInputElement>("li input[type=checkbox]")],
+    anchors: [...box.querySelectorAll<HTMLAnchorElement>("li a")],
+  };
+}
+
+describe("com o catálogo de verdade", () => {
+  it.each(["nada", "uma", "tudo"] as const)("os 99 materiais saem em todos os formatos (%s feito)", (quantas) => {
+    const all = progresso(quantas);
+    expect(all).toHaveLength(99);
+    for (const [i, data] of all.entries()) {
+      const doc = app.docs[i];
+      const note = win.CADERNO.notaDoGuia(data) as string;
+      expect(frontmatter(note).partes_total).toBe(data.total);
+      const { boxes, anchors } = links(note);
+      expect(boxes).toHaveLength(data.items.length);
+      expect(anchors.map((a) => a.textContent)).toEqual(data.items.map((item: Doc) => item.title));
+      for (const a of anchors) expect(a.getAttribute("href")!.startsWith(BASE)).toBe(true);
+      if (doc.kind === "Curso") expect(data.items).toHaveLength(1);
+      else if (doc.kind === "Trilha") expect(data.items.length).toBeGreaterThan(1);
+      else expect(data.items).toHaveLength(Math.max(1, doc.parts.length));
+      if (quantas === "nada") expect(boxes.some((b) => b.checked)).toBe(false);
+      if (quantas === "tudo") expect(boxes.every((b) => b.checked)).toBe(true);
+    }
+    const [header, ...rows] = parseCsv(win.CADERNO.tabela(all));
+    expect(header).toHaveLength(6);
+    expect(rows).toHaveLength(99);
+    expect(rows.every((row) => row.length === 6 && !/[,%]/.test(row[2]))).toBe(true);
+    expect(rows.map((row) => row[0])).toEqual(app.docs.map((d: Doc) => d.title));
+    expect(links(win.CADERNO.notaGeral(all)).anchors).toHaveLength(99);
+    const finished = { nada: "não comecei", tudo: "concluído", uma: null }[quantas];
+    if (finished) expect(rows.every((row) => row[2] === finished)).toBe(true);
+  });
+
+  it("mostra a etapa do roadmap e leva pro endereço de cada parte", () => {
+    const all = progresso("uma");
+    const roadmap = app.docs.findIndex((d: { parts: { step: string }[]; kind: string }) => d.kind === "Roadmap" && d.parts.some((p) => p.step));
+    const note = win.CADERNO.listaDoGuia(all[roadmap]) as string;
+    expect(note).toMatch(/ · Etapa 1.* min$/m);
+    expect(note).toContain(`(${BASE}${app.docs[roadmap].id}/${app.docs[roadmap].parts[0].id})`);
+    expect(note.match(/^- \[x\]/gm)).toHaveLength(1);
+  });
+});
+
+describe("na tela", () => {
+  let downloads: { name: string; blob: Blob }[] = [];
+  let opened: string[] = [];
+  let blob: Blob;
+  const catchLinks = (event: Event) => {
+    const a = (event.target as Element).closest("a[download], a[href^='obsidian:']") as HTMLAnchorElement | null;
+    if (!a) return;
+    event.preventDefault();
+    if (a.hasAttribute("download")) downloads.push({ name: a.download, blob });
+    else opened.push(a.href);
+  };
+  const clipboard = (writeText: ((text: string) => Promise<void>) | undefined) =>
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: writeText && { writeText } });
+  const read = (file: Blob) =>
+    new Promise<string>((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result as string);
+      reader.readAsText(file);
+    });
+  const go = (hash: string) => {
+    history.replaceState(null, "", "#" + hash);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  };
+  const click = async (scope: string, name: string) => {
+    const button = [...document.querySelectorAll<HTMLButtonElement>(`${scope} button`)].find((b) => b.textContent === name);
+    expect(button, `${scope} sem o botão ${name}`).toBeDefined();
+    button!.click();
+    await new Promise((r) => setTimeout(r));
+  };
+  const said = (scope: string) => document.querySelector(`${scope} [role=status]`)!.textContent;
+  const revoke = vi.fn();
+
+  beforeAll(() => {
+    document.addEventListener("click", catchLinks, true);
+    URL.createObjectURL = (value: Blob | MediaSource) => {
+      blob = value as Blob;
+      return "blob:teste";
+    };
+    URL.revokeObjectURL = revoke;
+  });
+  afterAll(() => document.removeEventListener("click", catchLinks, true));
+  beforeEach(() => {
+    downloads = [];
+    opened = [];
+    progresso("nada");
+    clipboard(async () => {});
+    go("inicio");
+  });
+
+  it("baixa a tabela e a nota geral na home, mesmo sem progresso", async () => {
+    await click("#caderno", "Baixar tabela pro Notion");
+    await click("#caderno", "Baixar nota (.md)");
+    expect(downloads.map((d) => d.name)).toEqual(["clube-do-codigo.csv", "Meu caderno do Clube do Código.md"]);
+    expect(parseCsv(await read(downloads[0].blob))).toHaveLength(100);
+    expect(await read(downloads[1].blob)).toContain("# Meu caderno do Clube do Código");
+    await vi.waitFor(() => expect(revoke).toHaveBeenCalledWith("blob:teste"), { timeout: 3000 });
+  });
+
+  it("lê o progresso na hora do clique, inclusive o marcado em outra aba", async () => {
+    const doc = app.docs[0];
+    localStorage.setItem("clube.partes.v1", JSON.stringify({ done: { [`${doc.id}/${doc.parts[0].id}`]: 1 } }));
+    await click("#caderno", "Baixar tabela pro Notion");
+    expect(parseCsv(await read(downloads[0].blob))[1][3]).toBe("1");
+  });
+
+  it("copia a nota antes de abrir o Obsidian e mostra a saída", async () => {
+    let copied = "";
+    clipboard(async (text) => {
+      expect(opened).toEqual([]);
+      copied = text;
+    });
+    await click("#caderno", "Abrir no Obsidian");
+    expect(copied).toContain("# Meu caderno do Clube do Código");
+    expect(opened).toEqual(["obsidian://new?file=Meu%20caderno%20do%20Clube%20do%20C%C3%B3digo&clipboard=true"]);
+    expect(said("#caderno")).toMatch(/substituiu.*Se nada abriu.*Baixar nota/);
+  });
+
+  it.each([
+    ["negada", () => Promise.reject(new Error("negado"))],
+    ["ausente", undefined],
+  ])("não abre o Obsidian com a área de transferência %s", async (_, writeText) => {
+    clipboard(writeText);
+    await click("#caderno", "Abrir no Obsidian");
+    expect(opened).toEqual([]);
+    expect(said("#caderno")).toMatch(/não abri o Obsidian.*Baixar nota/);
+  });
+
+  it("põe o bloco na capa do guia, abaixo do progresso e antes do convite, e não na parte", async () => {
+    const doc = app.docs.find((d: Doc) => d.title === "Git e GitHub do zero");
+    go(doc.id);
+    const box = document.querySelector("article .caderno")!;
+    expect(box.querySelector("summary")!.textContent).toBe("Levar pro Notion ou Obsidian");
+    expect(box.previousElementSibling!.id).toBe("track");
+    expect(box.nextElementSibling!.id).toBe("reader-invite");
+    let copied = "";
+    clipboard(async (text) => void (copied = text));
+    await click("article .caderno", "Copiar lista");
+    expect(copied.startsWith("# Git e GitHub do zero\n")).toBe(true);
+    expect(said("article .caderno")).toContain("Cola");
+    await click("article .caderno", "Baixar nota (.md)");
+    expect(downloads[0].name).toBe("Git e GitHub do zero.md");
+    await click("article .caderno", "Abrir no Obsidian");
+    expect(opened).toEqual(["obsidian://new?file=Git%20e%20GitHub%20do%20zero&clipboard=true"]);
+    clipboard(undefined);
+    await click("article .caderno", "Copiar lista");
+    expect(said("article .caderno")).toContain("Não deu pra copiar");
+    go(`${doc.id}/${doc.parts[0].id}`);
+    expect(document.querySelector("article .caderno")).toBeNull();
+  });
+
+  it("chega na seção pelo endereço e só mostra o atalho pra quem tem progresso", () => {
+    const shortcut = () => document.querySelector<HTMLAnchorElement>("#andamento a[href='#caderno']")!;
+    expect(shortcut().hidden).toBe(true);
+    progresso("uma");
+    go("inicio");
+    expect(shortcut().hidden).toBe(false);
+    go("caderno");
+    expect(document.activeElement!.id).toBe("caderno");
   });
 });

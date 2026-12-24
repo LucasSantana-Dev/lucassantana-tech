@@ -37,5 +37,61 @@ function notaGeral(all,now=new Date()){
 const campo=value=>/[",\r\n]/.test(value)?'"'+String(value).replace(/"/g,'""')+'"':value;
 const tabela=all=>[['Material','Formato','Status','Partes feitas','Total de partes','Link'],
   ...all.map(g=>[g.title,g.kind,status(g),g.done,g.total,site+g.url])].map(row=>row.map(campo).join(',')+'\r\n').join('');
-window.CADERNO={nomeDeArquivo,linkDoObsidian,listaDoGuia,notaDoGuia,notaGeral,tabela};
+
+// Daqui pra baixo são os botões. As funções acima não tocam na página.
+function baixar(name,text,type){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([text],{type}));
+  link.download=name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  const url=link.href;
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function agir(action,data,say){
+  const all=Array.isArray(data);
+  if(action==='csv') return baixar('clube-do-codigo.csv',tabela(data),'text/csv;charset=utf-8');
+  const name=nomeDeArquivo(all?'Meu caderno do Clube do Código':data.title);
+  const note=all?notaGeral(data):notaDoGuia(data);
+  if(action==='md') return baixar(name+'.md',note,'text/markdown;charset=utf-8');
+  try{
+    await navigator.clipboard.writeText(action==='lista'?listaDoGuia(data):note);
+  }catch{
+    return say(action==='lista'
+      ?'Não deu pra copiar daqui. Usa o Baixar nota (.md).'
+      :'Não deu pra copiar a nota, então não abri o Obsidian. Usa o Baixar nota (.md).');
+  }
+  if(action==='lista') return say('Lista copiada. Cola numa página do Notion ou numa nota do Obsidian.');
+  const link=document.createElement('a');
+  link.href=linkDoObsidian(name);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  say('A nota substituiu o que estava na área de transferência e pedi pro Obsidian abrir. Se nada abriu, usa o Baixar nota (.md).');
+}
+// get() é chamado no clique, pra pegar o progresso daquele momento.
+function ligar(box,get){
+  const note=box.querySelector('[role=status]');
+  box.onclick=event=>{
+    const action=event.target.closest('[data-caderno]')?.dataset.caderno;
+    if(!action) return;
+    note.textContent='';
+    agir(action,get(),text=>{note.textContent=text;});
+  };
+}
+function bloco(get){
+  const box=document.createElement('details');
+  box.className='caderno';
+  box.innerHTML=`
+    <summary>Levar pro Notion ou Obsidian</summary>
+    <div class="row"><button type="button" class="btn" data-caderno="lista">Copiar lista</button>
+    <button type="button" class="link" data-caderno="obsidian">Abrir no Obsidian</button>
+    <button type="button" class="link" data-caderno="md">Baixar nota (.md)</button></div>
+    <p class="feedback" role="status"></p>
+    <small>Pra abrir direto, precisa do Obsidian 1.7.2 ou mais novo. A nota passa pela área de transferência.</small>`;
+  ligar(box,get);
+  return box;
+}
+window.CADERNO={nomeDeArquivo,linkDoObsidian,listaDoGuia,notaDoGuia,notaGeral,tabela,ligar,bloco};
 })();

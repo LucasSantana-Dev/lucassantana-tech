@@ -338,3 +338,11 @@ article{width:100%;margin:0;padding:22px 20px 48px}
 @media(max-width:520px){table:not(:has(th:nth-child(4))) :is(th,td){min-width:0;padding:8px;font-size:.9rem;overflow-wrap:break-word;hyphens:auto}}
 @media(prefers-reduced-motion:no-preference){.btn,#people a{transition:background-color .15s,transform .15s}#people a:hover{transform:rotate(-1.5deg)}#people a:nth-child(4):hover{transform:rotate(0)}}
 @media(forced-colors:active){#people a,.btn,.work{border:2px solid}}
+
+/* Caderno: levar o progresso pro Notion ou pro Obsidian */
+#caderno{padding:64px var(--lado);display:grid;justify-items:start;gap:16px}
+#caderno p{max-width:68ch}
+#caderno details[open]{margin:0}
+.caderno{margin-bottom:24px}
+.caderno .row{margin-top:8px}
+#caderno details p+p{margin-top:12px}
