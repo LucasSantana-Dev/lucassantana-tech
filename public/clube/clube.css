@@ -47,7 +47,7 @@ h1 span:nth-child(3){background:var(--coral);transform:rotate(-3deg);position:ab
 .cta{position:absolute;z-index:3;right:var(--lado);top:4px;width:290px}
 .cta p{font-size:1.06rem;line-height:1.45;margin-bottom:14px}
 .foto{display:block}
-.foto img{width:100%;aspect-ratio:3/1;max-height:680px;object-fit:cover}
+.foto img{width:100%;aspect-ratio:3/1;object-fit:cover}
 
 .crew{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;padding:24px var(--lado) 32px}
 .crew h2{font-size:1.35rem;line-height:1.2}
