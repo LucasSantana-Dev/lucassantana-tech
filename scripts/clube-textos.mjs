@@ -3,7 +3,7 @@
 //   node scripts/clube-textos.mjs conferir <pasta>                  compara depois/ com antes/
 //   node scripts/clube-textos.mjs aplicar <pasta>                   confere e grava no materiais.js
 // Pasta com nome começando em "consulta" (glossário, listas) não exige ação em cada parte.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import vm from 'node:vm';
 
@@ -68,6 +68,8 @@ function check(before, after, lookup) {
   const right = [];
   for (const [, kind, accepts, body] of drills) {
     const name = 'treino "' + text(body).slice(0, 50) + '"';
+    const list = { escolha: 'ul', ordem: 'ol' }[kind]; // a que clube.js procura
+    if (list && all(body, /<(ul|ol)\b/g).join() !== list) errors.push(name + ': precisa de uma lista só, em <' + list + '>');
     if (kind === 'escolha') {
       const options = body.match(/<li.*?<\/li>/gs) || [];
       const correct = options.filter(o => o.startsWith('<li data-certa'));
@@ -96,7 +98,9 @@ if (command === 'tirar') {
     if (found.length !== 1) throw new Error(prefix + ': ' + found.length + ' textos com esse começo');
     for (const side of ['antes', 'depois']) {
       const file = join(folder, side, found[0].id + '.html');
-      if (!existsSync(file)) writeFileSync(file, found[0].html);
+      // 'wx' só cria: não passa por cima de um texto já em edição.
+      try { writeFileSync(file, found[0].html, { flag: 'wx' }); }
+      catch (error) { if (error.code !== 'EEXIST') throw error; }
     }
   }
 } else if (command === 'conferir' || command === 'aplicar') {
@@ -104,7 +108,9 @@ if (command === 'tirar') {
   for (const file of readdirSync(join(folder, 'depois')).filter(f => f.endsWith('.html')).sort()) {
     const doc = docs.find(d => d.id === file.slice(0, -5));
     const after = readFileSync(join(folder, 'depois', file), 'utf8').trim();
-    const { errors, notes, summary } = check(readFileSync(join(folder, 'antes', file), 'utf8'), after, basename(folder).startsWith('consulta'));
+    const before = readFileSync(join(folder, 'antes', file), 'utf8');
+    const { errors, notes, summary } = check(before, after, basename(folder).startsWith('consulta'));
+    if (doc.html !== before && doc.html !== after) errors.push('o texto no site mudou depois do tirar: tire de novo em outra pasta');
     console.log(`${errors.length ? 'ERRO' : 'ok  '} ${doc.id}: ${summary}`);
     for (const line of errors) console.log('     erro: ' + line);
     for (const line of notes) console.log('     nota: ' + line);

@@ -577,6 +577,7 @@ const trainers={
       event.preventDefault();
       // Teclado de celular troca aspas retas por curvas.
       const typed=input.value.replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim().replace(/^\$\s*/,'');
+      screen.hidden=true;
       if(!typed) return say('',code?'Digita a linha antes.':'Digita o comando antes.');
       const match=typed.match(accepted);
       screen.hidden=!match;
