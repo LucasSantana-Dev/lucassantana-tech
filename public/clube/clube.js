@@ -252,7 +252,7 @@ function split(doc){
   return {intro:opening,parts};
 }
 for(const doc of docs) Object.assign(doc,split(doc));
-const linked = doc=>[...new Set(Array.from(doc.html.matchAll(/href="#([^"/]+)"/g),m=>byId.get(m[1])))].filter(d=>d&&d!==doc);
+const linked = doc=>[...new Set(Array.from(doc.html.matchAll(/href="#([^"/]+)/g),m=>byId.get(m[1])))].filter(d=>d&&d!==doc);
 
 const readKey='clube.partes.v1';
 let read={done:{},items:{},recent:[]};
