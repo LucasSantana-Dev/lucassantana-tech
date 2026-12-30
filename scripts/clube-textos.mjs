@@ -24,7 +24,7 @@ const unescape = value => value.replace(/&quot;/g, '"').replace(/&lt;/g, '<').re
 const tags = new Set('h2 h3 p ul ol li strong em b code pre blockquote br a table thead tbody tr th td div span hr details summary'.split(' '));
 
 // As partes que o site cria, com as regras de split() em clube.js: uma por h2, e a curta sem etapa entra na anterior.
-const slug = html => unescape(html.replace(/<[^>]+>/g, '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const slug = html => unescape(html.replace(/<[^>]+>|[<>]/g, '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-|-$/g, '');
 const stepLabel = /<p><strong>Etapa \d[^<]*<\/strong><\/p>\s*$/;
 function partsOf({ kind, html }) {
